@@ -347,9 +347,10 @@
     <details class="setting">
       <summary>סנכרון ל-Drive</summary>
       <div class="setting-body">
-        <p class="empty">שלב ניסיון: מתחברים ל-Google ונוצר קובץ ניסיון בתיקייה "מעקב לקוחות – סנכרון". שום נתון של לקוח לא נשלח. דורש אינטרנט.</p>
+        <p class="empty">הלקוחות, הביקורים והרשימות מוצפנים במכשיר ורק אז נשלחים לתיקייה "מעקב לקוחות – סנכרון" ב-Drive. ההגדרות לא נשלחות. בשלב זה ההעלאה ידנית, ועוד אין טעינה מ-Drive. דורש אינטרנט.</p>
         <div class="backup-row">
-          <button type="button" id="driveBtn">התחבר ל-Drive</button>
+          <button type="button" id="driveBtn" class="secondary">התחבר ל-Drive</button>
+          <button type="button" id="driveUploadBtn">העלה עכשיו ל-Drive</button>
         </div>
         <p class="status" id="driveStatus"></p>
       </div>
@@ -3066,14 +3067,14 @@
     if (document.visibilityState === "hidden" && backupPending() && !autoProblem) runAutoBackup();
   });
 
-  // ================= סנכרון ל-Drive (שלב ניסיון: התחברות וקובץ בדיקה, בלי נתוני לקוחות) =================
+  // ================= סנכרון ל-Drive (בשלב זה: העלאה מוצפנת ידנית) =================
   // מזהה הלקוח אינו סוד. ההרשאה drive.file נותנת גישה רק לקבצים שהאפליקציה עצמה יצרה
   var DRIVE_CLIENT_ID = "378507668482-ri8v32i7j2i56h8ensl806pg8jt1ar4m.apps.googleusercontent.com";
   var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   var DRIVE_FOLDER = "מעקב לקוחות – סנכרון";
-  var DRIVE_TEST_FILE = "בדיקת-חיבור.txt";
+  var DRIVE_SYNC_FILE = "סנכרון-לקוחות.enc";
   var DRIVE_API = "https://www.googleapis.com/drive/v3/files";
-  var driveToken = "", driveBusy = false;
+  var driveToken = "", driveTokenUntil = 0, driveBusy = false;
 
   function setDriveStatus(text, isError) {
     var el = document.getElementById("driveStatus");
@@ -3103,7 +3104,12 @@
         callback: function (resp) {
           if (resp.error) reject(new Error(resp.error));
           else if ((resp.scope || "").split(" ").indexOf(DRIVE_SCOPE) < 0) reject(new Error("scope"));
-          else resolve(resp.access_token);
+          else {
+            // האישור של Google תקף לזמן מוגבל (בדרך כלל שעה)
+            driveToken = resp.access_token;
+            driveTokenUntil = Date.now() + ((Number(resp.expires_in) || 3600) - 60) * 1000;
+            resolve();
+          }
         },
         error_callback: function (err) { reject(new Error((err && err.type) || "unknown")); }
       }).requestAccessToken();
@@ -3118,26 +3124,84 @@
     return res;
   }
 
-  // מחפש קובץ או תיקייה בשם הזה, ואם אין, יוצר. מחזיר את המזהה ב-Drive
-  async function driveFindOrCreate(name, mimeType, parentId) {
-    var q = "name='" + name + "' and mimeType='" + mimeType + "' and trashed=false" + (parentId ? " and '" + parentId + "' in parents" : "");
+  // מחפש קובץ או תיקייה בשם הזה. מחזיר את המזהה ב-Drive, או "" אם אין
+  async function driveFind(name, parentId) {
+    var q = "name='" + name + "' and trashed=false" + (parentId ? " and '" + parentId + "' in parents" : "");
     var found = await (await driveFetch(DRIVE_API + "?fields=files(id)&q=" + encodeURIComponent(q))).json();
-    if (found.files && found.files.length) return found.files[0].id;
+    return found.files && found.files.length ? found.files[0].id : "";
+  }
+
+  async function driveCreate(name, mimeType, parentId) {
     var meta = { name: name, mimeType: mimeType };
     if (parentId) meta.parents = [parentId];
     var made = await (await driveFetch(DRIVE_API + "?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) })).json();
     return made.id;
   }
 
-  // כותב את קובץ הניסיון וקורא אותו בחזרה, כדי לוודא ששני הכיוונים עובדים
-  async function driveTest() {
-    var folderId = await driveFindOrCreate(DRIVE_FOLDER, "application/vnd.google-apps.folder");
-    var fileId = await driveFindOrCreate(DRIVE_TEST_FILE, "text/plain", folderId);
-    var text = "קובץ ניסיון של מעקב לקוחות. אפשר למחוק. " + new Date().toLocaleString("he-IL");
-    await driveFetch("https://www.googleapis.com/upload/drive/v3/files/" + fileId + "?uploadType=media",
-      { method: "PATCH", headers: { "Content-Type": "text/plain; charset=UTF-8" }, body: text });
-    var back = await (await driveFetch(DRIVE_API + "/" + fileId + "?alt=media")).text();
-    if (back !== text) throw new Error("mismatch");
+  async function driveRead(fileId) {
+    return await (await driveFetch(DRIVE_API + "/" + fileId + "?alt=media")).text();
+  }
+
+  // כותב קובץ בתיקייה (יוצר אם אין), וקורא בחזרה כדי לוודא שנשמר כמו שנשלח
+  async function driveWrite(name, folderId, text) {
+    var id = (await driveFind(name, folderId)) || (await driveCreate(name, "application/octet-stream", folderId));
+    await driveFetch("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media",
+      { method: "PATCH", headers: { "Content-Type": "application/octet-stream" }, body: text });
+    if ((await driveRead(id)) !== text) throw new Error("mismatch");
+  }
+
+  // מחזיר את מפתח ההצפנה של המכשיר. בפעם הראשונה שואל סיסמה. remote הוא קובץ הסנכרון הקיים, אם יש
+  async function driveKey(remote) {
+    var saved = null;
+    try { saved = await autoStore("readonly", function (s) { return s.get("drive"); }); } catch (err) {}
+    if (saved && (!remote || toB64(saved.salt) === remote.salt)) return saved;
+    var pw = remote
+      ? await askPassword("סיסמת הסנכרון", "ב-Drive כבר יש קובץ סנכרון. הקלד את הסיסמה שלו.", false)
+      : await askPassword("סיסמה חדשה לסנכרון", "בחר סיסמה (10 תווים לפחות) ורשום אותה במקום בטוח. בלעדיה אי אפשר לפתוח את הקבצים, ותצטרך אותה גם בכל מכשיר נוסף.", true);
+    if (pw === null) throw new Error("cancel");
+    var salt = remote ? fromB64(remote.salt) : crypto.getRandomValues(new Uint8Array(16));
+    var cfg = { key: await deriveKey(pw, salt), salt: salt };
+    if (remote) {
+      // סיסמה שלא פותחת את הקובץ הקיים לא מתקבלת
+      try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(remote.iv) }, cfg.key, fromB64(remote.data)); }
+      catch (err) { throw new Error("password"); }
+    }
+    await autoStore("readwrite", function (s) { return s.put(cfg, "drive"); });
+    return cfg;
+  }
+
+  async function driveUpload() {
+    var folderId = (await driveFind(DRIVE_FOLDER)) || (await driveCreate(DRIVE_FOLDER, "application/vnd.google-apps.folder"));
+    var syncId = await driveFind(DRIVE_SYNC_FILE, folderId);
+    var oldText = syncId ? await driveRead(syncId) : "";
+    var remote = null;
+    if (oldText) {
+      try { remote = JSON.parse(oldText); } catch (err) {}
+      if (!remote || remote.format !== "client-tracker-backup" || !remote.salt || !remote.iv || !remote.data) throw new Error("damaged");
+    }
+    var cfg = await driveKey(remote);
+    var count = clients.length;
+    if (remote) {
+      var when = remote.updatedAt ? new Date(remote.updatedAt).toLocaleString("he-IL") : "מועד לא ידוע";
+      var answer = await askForm({ title: "להחליף את הקובץ ב-Drive?",
+        text: "ב-Drive: " + remote.count + " לקוחות, מתאריך " + when + ". במכשיר הזה: " + count + " לקוחות." +
+          (remote.count > count ? " שים לב: במכשיר יש פחות לקוחות. עותק של הקובץ הקיים יישמר בצד." : ""),
+        buttons: [{ label: "ביטול", cls: "secondary" }, { label: "החלף" }] });
+      if (answer.index !== 1) throw new Error("cancel");
+    }
+    setDriveStatus("מצפין ומעלה...", false);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, cfg.key, new TextEncoder().encode(JSON.stringify(backupData())));
+    // אותו מבנה כמו קובץ הגיבוי, כך שאפשר לפתוח אותו גם בכפתור "ייבוא גיבוי"
+    var text = JSON.stringify({ format: "client-tracker-backup", version: 1, count: count, updatedAt: new Date().toISOString(),
+      salt: toB64(cfg.salt), iv: toB64(iv), data: toB64(ct) });
+    if (remote && remote.count > count) {
+      var n = new Date();
+      await driveWrite("גיבוי-לפני-ירידה-" + todayStamp() + "-" + pad(n.getHours()) + pad(n.getMinutes()) + pad(n.getSeconds()) + ".enc", folderId, oldText);
+    }
+    await driveWrite("גיבוי-לקוחות-" + todayStamp() + ".enc", folderId, text);
+    await driveWrite(DRIVE_SYNC_FILE, folderId, text);
+    return count;
   }
 
   function driveErrorText(err) {
@@ -3149,25 +3213,48 @@
     if (m === "scope") return "לא סומנה ההרשאה לקבצים ב-Drive. התחבר שוב וסמן אותה.";
     if (m.indexOf("http ") === 0) return "Google Drive החזיר שגיאה (קוד " + m.slice(5) + ").";
     if (m === "mismatch") return "הקובץ נכתב אבל התוכן שנקרא בחזרה שונה.";
+    if (m === "password") return "הסיסמה לא פותחת את הקובץ שב-Drive. שום דבר לא השתנה.";
+    if (m === "damaged") return "קובץ הסנכרון ב-Drive פגום או לא מוכר, ולכן לא הוחלף.";
     return "ההתחברות ל-Drive נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.";
   }
 
-  document.getElementById("driveBtn").onclick = async function () {
+  async function driveConnect() {
+    if (driveToken && Date.now() < driveTokenUntil) return;
+    // כשהרכיב כבר טעון, חלון ההתחברות נפתח מיד מהלחיצה ופחות נחסם
+    if (!googleReady()) { setDriveStatus("טוען את רכיב ההתחברות של Google...", false); await loadGoogleScript(); }
+    setDriveStatus("ממתין להתחברות בחלון של Google...", false);
+    await askDriveToken();
+  }
+
+  async function driveRun(work) {
     if (location.protocol === "file:") { setDriveStatus("ההתחברות עובדת רק מהכתובת באינטרנט, לא מקובץ שנפתח מהמחשב.", true); return; }
     if (driveBusy) return;
+    driveBusy = true;
     try {
-      // כשהרכיב כבר טעון, חלון ההתחברות נפתח מיד מהלחיצה ופחות נחסם
-      if (!googleReady()) { setDriveStatus("טוען את רכיב ההתחברות של Google...", false); await loadGoogleScript(); }
-      setDriveStatus("ממתין להתחברות בחלון של Google...", false);
-      driveToken = await askDriveToken();
-      driveBusy = true;
-      setDriveStatus("התחברת. כותב קובץ ניסיון...", false);
-      await driveTest();
-      setDriveStatus("הצליח: קובץ הניסיון נכתב ונקרא בתיקייה \"" + DRIVE_FOLDER + "\" ב-Drive.", false);
+      await driveConnect();
+      await work();
     } catch (err) {
-      setDriveStatus(driveErrorText(err), true);
+      if (err && err.message === "cancel") setDriveStatus("בוטל. שום דבר לא השתנה ב-Drive.", false);
+      else {
+        if (err && err.message === "http 401") driveToken = "";
+        setDriveStatus(driveErrorText(err), true);
+      }
     }
     driveBusy = false;
+  }
+
+  document.getElementById("driveBtn").onclick = function () {
+    driveRun(async function () { setDriveStatus("התחברת ל-Drive.", false); });
+  };
+
+  document.getElementById("driveUploadBtn").onclick = function () {
+    if (clients.length === 0) { setDriveStatus("אין לקוחות במכשיר, ולכן לא מעלים כלום.", true); return; }
+    if (!window.crypto || !crypto.subtle) { setDriveStatus("הדפדפן הזה לא תומך בהצפנה.", true); return; }
+    driveRun(async function () {
+      setDriveStatus("בודק מה יש ב-Drive...", false);
+      var count = await driveUpload();
+      setDriveStatus("הועלו " + count + " לקוחות, מוצפנים, ב-" + new Date().toLocaleString("he-IL") + ".", false);
+    });
   };
 
   // ================= הגדרות =================
