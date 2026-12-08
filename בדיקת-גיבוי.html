@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקת גיבוי</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; font-size: 18px; line-height: 1.5; }
+  button { font-size: 18px; padding: 10px 18px; margin: 6px 0; cursor: pointer; }
+  #log div { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+  #log .ok { background: #e3f4e8; }
+  #log .bad { background: #fde2e0; }
+</style>
+</head>
+<body>
+<h1>בדיקת גיבוי</h1>
+<p>הדף הזה כותב קובץ טקסט עם תוכן בדוי. הוא לא נוגע באפליקציה ולא בנתוני לקוחות.</p>
+
+<h2>חלק א</h2>
+<button id="choose">1. בחר תיקייה וכתוב קובץ</button>
+
+<h2>חלק ב (אחרי שסגרת את Chrome ופתחת שוב)</h2>
+<button id="again">2. כתוב שוב לאותה תיקייה</button>
+
+<h2>תוצאות</h2>
+<div id="log"></div>
+
+<script>
+(function () {
+  var FILE_NAME = "בדיקה-אפשר-למחוק.txt";
+
+  function say(text, cls) {
+    var d = document.createElement("div");
+    d.textContent = text;
+    if (cls) d.className = cls;
+    document.getElementById("log").appendChild(d);
+  }
+
+  // הדפדפן זוכר את התיקייה שנבחרה במאגר פנימי (IndexedDB)
+  function store(mode, run) {
+    return new Promise(function (resolve, reject) {
+      var open = indexedDB.open("backupFeasibilityTest", 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore("handles"); };
+      open.onerror = function () { reject(open.error); };
+      open.onsuccess = function () {
+        var db = open.result;
+        var tx = db.transaction("handles", mode);
+        var req = run(tx.objectStore("handles"));
+        tx.oncomplete = function () { db.close(); resolve(req.result); };
+        tx.onerror = function () { db.close(); reject(tx.error); };
+      };
+    });
+  }
+
+  async function writeFile(dir) {
+    var file = await dir.getFileHandle(FILE_NAME, { create: true });
+    var out = await file.createWritable();
+    await out.write("בדיקת כתיבה בלבד. נכתב ב-" + new Date().toLocaleString("he-IL"));
+    await out.close();
+  }
+
+  document.getElementById("choose").onclick = async function () {
+    if (!window.showDirectoryPicker) { say("הדפדפן הזה לא תומך בכתיבה לתיקייה. פתח את הדף ב-Chrome.", "bad"); return; }
+    try {
+      var dir = await window.showDirectoryPicker({ mode: "readwrite" });
+      await writeFile(dir);
+      say("הצלחה: נכתב קובץ בתיקייה \"" + dir.name + "\".", "ok");
+      await store("readwrite", function (s) { return s.put(dir, "dir"); });
+      say("הצלחה: התיקייה נשמרה בזיכרון הדפדפן. עכשיו סגור את כל חלונות Chrome, פתח שוב את הדף ולחץ על כפתור 2.", "ok");
+    } catch (err) {
+      say("נכשל: " + err.name + " – " + err.message, "bad");
+    }
+  };
+
+  document.getElementById("again").onclick = async function () {
+    try {
+      var dir = await store("readonly", function (s) { return s.get("dir"); });
+      if (!dir) { say("הדפדפן לא זוכר תיקייה. צריך לעשות קודם את חלק א.", "bad"); return; }
+      var state = await dir.queryPermission({ mode: "readwrite" });
+      if (state === "granted") {
+        say("ההרשאה נזכרה: לא נדרש אישור נוסף.", "ok");
+      } else {
+        say("ההרשאה לא נזכרה. הדפדפן מבקש אישור מחדש.");
+        state = await dir.requestPermission({ mode: "readwrite" });
+        if (state !== "granted") { say("לא ניתן אישור, ולכן לא נכתב כלום.", "bad"); return; }
+      }
+      await writeFile(dir);
+      say("הצלחה: הקובץ נכתב שוב בתיקייה \"" + dir.name + "\".", "ok");
+    } catch (err) {
+      say("נכשל: " + err.name + " – " + err.message, "bad");
+    }
+  };
+})();
+</script>
+</body>
+</html>
