@@ -6,77 +6,92 @@
 <title>מעקב לקוחות – קליניקה</title>
 <style>
   :root {
-    --accent: #2e7d6b; --accent-dark: #256858; --accent-soft: #eef3f2;
-    --bg: #f4f6f8; --card: #fff; --text: #222; --border: #bbb; --line: #ddd; --muted: #777;
-    --panel: #f7faf9; --panel-border: #d5e3df; --bar: #dde5e2; --block: #ccd;
-    --font: Arial, sans-serif; --size: 16px; --width: 700px;
+    --accent: #0b7a5f; --accent-dark: #086049; --accent-soft: #dff3ec; --on-accent: #fff;
+    --bg: #f3f6f7; --card: #fff; --text: #152024; --border: #869599; --line: #dbe3e5; --muted: #56686c;
+    --panel: #f7fafa; --panel-border: #d3dfe0; --bar: #dbe3e5; --block: #cfdadc; --bad: #b3261e;
+    --font: "Segoe UI", Arial, sans-serif; --size: 16px; --width: 960px;
     --pad: 16px; --gap: 20px; --lab: 10px;
+    --r: 10px; --r-lg: 14px;
+    --nav: 96px; --nav-bottom: 0px;
   }
   body.dark {
-    --bg: #1c2022; --card: #272c2e; --text: #e8eaea; --border: #5a6366; --line: #3d4447; --muted: #a3acae;
-    --panel: #22282a; --panel-border: #3d4a47; --bar: #3a4543; --block: #4a5356;
+    --accent: #3ddbb0; --accent-dark: #66e6c3; --accent-soft: #17352f; --on-accent: #06231b;
+    --bg: #0e1417; --card: #172024; --text: #e9f0f0; --border: #6b7d83; --line: #28343a; --muted: #9db0b3;
+    --panel: #131b1f; --panel-border: #2c3a40; --bar: #2c3a40; --block: #34434a; --bad: #ff9b90;
+    color-scheme: dark;
   }
-  body { font-family: var(--font); font-size: var(--size); background: var(--bg); margin: 0; padding: 20px; color: var(--text); }
+  /* בטלפון התפריט עובר לתחתית המסך */
+  @media (max-width: 759px) {
+    :root { --nav: 0px; --nav-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  }
+  body { font-family: var(--font); font-size: var(--size); background: var(--bg); margin: 0; padding: 24px; padding-inline-start: calc(var(--nav) + 24px); padding-bottom: calc(var(--nav-bottom) + 24px); color: var(--text); line-height: 1.45; }
+  body.locked { padding: 20px; }
   .container { max-width: var(--width); margin: 0 auto; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .topbar h1 { margin: 0; font-size: 1.6em; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .topbar h1 { margin: 0; font-size: 1.35em; font-weight: 600; }
   .topbar button { margin-top: 0; white-space: nowrap; }
   .subtitle { margin: 0 0 var(--gap); color: var(--muted); }
-  h2 { margin-top: 0; }
-  .box { background: var(--card); border-radius: 8px; padding: var(--pad); margin-bottom: var(--gap); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
-  label { display: block; margin-top: var(--lab); font-weight: bold; }
+  h2 { margin-top: 0; font-size: 1.3em; font-weight: 600; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px); margin-bottom: var(--gap); }
+  label { display: block; margin-top: var(--lab); font-weight: 600; }
   input, textarea, select { background: var(--card); color: var(--text); }
-  input, textarea { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; border: 1px solid var(--border); border-radius: 4px; font-size: 1em; font-family: inherit; }
-  button { margin-top: 14px; padding: 10px 20px; font-size: 1em; font-family: inherit; background: var(--accent); color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: var(--r); font-size: 1em; font-family: inherit; }
+  button { margin-top: 14px; padding: 10px 18px; font-size: 1em; font-family: inherit; font-weight: 600; background: var(--accent); color: var(--on-accent); border: 1px solid transparent; transition: background-color 0.15s, color 0.15s, border-color 0.15s; border-radius: var(--r); cursor: pointer; }
   button:hover { background: var(--accent-dark); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; border-color: var(--accent); }
   .client { border-bottom: 1px solid var(--line); }
   .client:last-child { border-bottom: none; }
-  .client-name { width: 100%; text-align: right; background: none; color: var(--text); margin: 0; padding: 12px 4px; font-size: 1.1em; border-radius: 0; }
+  .client-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; text-align: right; background: none; color: var(--text); margin: 0; padding: 11px 8px; font-size: 1.05em; }
+  .client-name .tag { margin: 0; font-weight: normal; }
+  .client-name > span:empty { display: none; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-size: 0.95rem; font-weight: 600; }
   .client-name:hover { background: var(--accent-soft); }
   .details { display: none; padding: 4px 12px 14px; }
   .client.open .details { display: block; }
   .details p { margin: 6px 0; }
   .date-row { display: flex; gap: 8px; margin-top: 4px; }
-  select { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 1em; font-family: inherit; }
+  select { flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r); font-size: 1em; font-family: inherit; }
   .empty { color: var(--muted); }
-  button.secondary { background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
-  button.secondary:hover { background: var(--accent-soft); }
-  button.danger { background: #c0392b; }
-  button.danger:hover { background: #a02e22; }
+  button.secondary { background: var(--card); color: var(--accent); border: 1px solid var(--panel-border); }
+  button.secondary:hover { background: var(--accent-soft); border-color: var(--accent); }
+  button.danger { background: #b3261e; color: #fff; }
+  button.danger:hover { background: #8f1d17; }
   .hidden { display: none; }
-  .tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
-  button.tab { flex: 1; margin-top: 0; padding: 8px 4px; font-size: 0.95em; background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
+  .tabs { display: flex; gap: 4px; margin: 4px 0 12px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); }
+  button.tab { flex: 1; margin-top: 0; padding: 8px 4px; font-size: 0.95em; background: none; color: var(--muted); }
   button.tab:hover { background: var(--accent-soft); }
-  button.tab.active { background: var(--accent); color: #fff; }
+  button.tab.active { background: var(--accent); color: var(--on-accent); }
   .pane { padding: 4px 0; }
   .backup-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .backup-row button { margin-top: 0; }
   .status { margin: 10px 0 0; min-height: 1.2em; }
-  .status.error { color: #e0503f; }
+  .status.error { color: var(--bad); }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
   /* מסך לקוח מלא: חלון חדש עם לשוניות */
-  .clientscreen { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; outline: none; }
+  .clientscreen { position: fixed; inset: 0; inset-inline-start: var(--nav); bottom: var(--nav-bottom); z-index: 20; background: var(--bg); overflow-y: auto; outline: none; }
   .clientscreen.hidden { display: none; }
-  .cs-bar { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .cs-bar { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
   .cs-bar > button { margin: 0; padding: 9px 16px; }
   .cs-title { flex: 1; min-width: 190px; }
-  .cs-name { font-size: 1.5em; font-weight: bold; line-height: 1.3; }
+  .cs-name { font-size: 1.4em; font-weight: 600; line-height: 1.3; }
   .cs-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
   .cs-tags .tag { margin: 0; }
   .cs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .cs-actions > button { margin: 0; padding: 9px 16px; }
   button.cs-primary { font-weight: bold; }
   .cs-more { position: relative; }
-  .cs-more > summary { cursor: pointer; list-style: none; padding: 9px 16px; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; background: var(--card); }
+  .cs-more > summary { cursor: pointer; list-style: none; font-weight: 600; padding: 9px 16px; border: 1px solid var(--panel-border); color: var(--accent); border-radius: var(--r); background: var(--card); }
   .cs-more > summary::-webkit-details-marker { display: none; }
-  .cs-menu { position: absolute; inset-inline-end: 0; top: 100%; margin-top: 4px; background: var(--card); border: 1px solid var(--panel-border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); min-width: 200px; z-index: 5; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .cs-menu { position: absolute; inset-inline-end: 0; top: 100%; margin-top: 4px; background: var(--card); border: 1px solid var(--panel-border); border-radius: var(--r); box-shadow: 0 4px 14px rgba(0,0,0,0.25); min-width: 200px; z-index: 5; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
   .cs-menu button { margin: 0; text-align: right; }
   .cs-body { max-width: 1100px; margin: 16px auto 40px; padding: 0 24px; }
-  .cs-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 14px 0 0; border-bottom: 2px solid var(--line); }
-  button.cs-tab { margin: 0; background: none; color: var(--muted); border-radius: 8px 8px 0 0; padding: 11px 18px; font-size: 1.02em; white-space: nowrap; border: none; border-bottom: 3px solid transparent; }
+  .cs-tabs { display: flex; gap: 4px; overflow-x: auto; margin: 16px 0 12px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
+  button.cs-tab { margin: 0; background: none; color: var(--muted); padding: 9px 16px; white-space: nowrap; }
   button.cs-tab:hover { background: var(--accent-soft); }
-  button.cs-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: bold; background: var(--card); }
-  .cs-pane { background: var(--card); border-radius: 0 0 12px 12px; padding: 16px 18px 22px; box-shadow: 0 1px 6px rgba(0,0,0,0.1); }
+  button.cs-tab.active { color: var(--accent); background: var(--accent-soft); }
+  .cs-pane { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 18px 22px; }
   .cs-pane.hidden { display: none; }
   .cs-pane .care { grid-template-columns: 1fr 1fr; align-items: start; }
   .cs-mini { margin-top: 16px; }
@@ -97,28 +112,28 @@
     .cs-mini-row { grid-template-columns: 1fr; gap: 2px; }
   }
   /* טופס לקוח חדש ועריכה: מסך מלא */
-  #formBox:not(.hidden) { position: fixed; inset: 0; z-index: 35; margin: 0; border-radius: 0; box-shadow: none; background: var(--bg); overflow-y: auto; padding: 0 0 20px; }
+  #formBox:not(.hidden) { position: fixed; inset: 0; z-index: 35; margin: 0; border-radius: 0; border: none; background: var(--bg); overflow-y: auto; padding: 0; }
   #formBox > .box-head { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); padding: 12px max(20px, calc((100% - 780px) / 2)); margin: 0; }
-  #formBox > form { max-width: 780px; margin: 16px auto 0; background: var(--card); border-radius: 12px; padding: 16px 20px 0; box-shadow: 0 1px 6px rgba(0,0,0,0.12); }
+  #formBox > form { max-width: 780px; margin: 16px auto 0; background: var(--card); border-radius: var(--r-lg); padding: 16px 20px 0; border: 1px solid var(--line); }
   .form-foot { position: sticky; bottom: 0; background: var(--card); padding: 12px 0; display: flex; gap: 10px; border-top: 1px solid var(--line); margin-top: 16px; }
   .form-foot button { margin: 0; }
   /* מסך תיעוד ביקור: מסך מלא, מסודר ונעים */
   body.log-open { overflow: hidden; }
   .logscreen { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; outline: none; font-size: 1.05em; }
   .logscreen.hidden { display: none; }
-  .log-head { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+  .log-head { position: sticky; top: 0; z-index: 3; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
   .log-title { min-width: 170px; }
   .log-sub { color: var(--muted); font-size: 0.85em; }
   .log-name { font-size: 1.25em; font-weight: bold; }
   .log-nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
   .log-navchip { margin: 0; padding: 5px 14px; font-size: 0.9em; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--panel-border); border-radius: 16px; }
-  .log-navchip.done { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .log-navchip.done { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .log-actions { display: flex; gap: 8px; }
   .log-actions button, .log-foot button { margin: 0; padding: 9px 20px; font-size: 1em; }
   button.log-save { font-weight: bold; }
   .log-body { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; max-width: 1200px; margin: 20px auto 0; padding: 0 24px 110px; align-items: start; }
-  .log-intro { background: var(--accent-soft); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; color: var(--text); line-height: 1.6; }
-  details.log-card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.12); margin-bottom: 16px; padding: 4px 22px; scroll-margin-top: 90px; }
+  .log-intro { background: var(--accent-soft); border-radius: var(--r-lg); padding: 14px 18px; margin-bottom: 16px; color: var(--text); line-height: 1.6; }
+  details.log-card { background: var(--card); border-radius: var(--r-lg); border: 1px solid var(--line); margin-bottom: 16px; padding: 4px 22px; scroll-margin-top: 90px; }
   details.log-card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 1.2em; font-weight: bold; padding: 14px 0; }
   details.log-card > summary::-webkit-details-marker { display: none; }
   details.log-card > summary::before { content: "▾"; color: var(--accent); margin-inline-end: 8px; }
@@ -131,9 +146,9 @@
   .log-card-body textarea { font-size: 1.05em; line-height: 1.6; }
   .logscreen button.chip { padding: 9px 16px; font-size: 1.02em; min-width: 46px; }
   .log-side { position: sticky; top: 96px; max-height: calc(100vh - 120px); overflow-y: auto; }
-  .log-side-card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 14px 18px; }
+  .log-side-card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: 14px 18px; }
   .log-side-card h3 { margin: 0 0 6px; color: var(--accent); }
-  .log-foot { position: fixed; bottom: 0; inset-inline: 0; z-index: 3; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,0.08); padding: 10px 24px; display: flex; gap: 10px; justify-content: center; }
+  .log-foot { position: fixed; bottom: 0; inset-inline: 0; z-index: 3; background: var(--card); border-top: 1px solid var(--line); padding: 10px 24px; display: flex; gap: 10px; justify-content: center; }
   @media (max-width: 920px) {
     .log-body { grid-template-columns: 1fr; padding: 0 14px 110px; }
     .log-side { position: static; max-height: none; order: -1; }
@@ -146,44 +161,45 @@
     details.log-card { padding: 2px 14px; }
   }
   .modal.hidden { display: none; }
-  .modal-box { background: var(--card); color: var(--text); border-radius: 8px; padding: 18px; width: 100%; max-width: 460px; max-height: 85vh; overflow-y: auto; }
+  .modal-box { background: var(--card); color: var(--text); border-radius: var(--r); padding: 18px; width: 100%; max-width: 460px; max-height: 85vh; overflow-y: auto; }
   .modal-box h3 { margin-top: 0; }
   .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
   .modal-actions button { margin-top: 0; }
-  .modal-error { color: #e0503f; margin: 8px 0 0; min-height: 1.2em; }
+  .modal-error { color: var(--bad); margin: 8px 0 0; min-height: 1.2em; }
   .pick-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-weight: normal; margin: 0; }
   .pick-row input { width: auto; margin: 0; }
   .tag { display: inline-block; font-size: 0.8em; padding: 1px 8px; border-radius: 10px; margin-right: 8px; }
   .tag.imported { background: #fff3cd; color: #7a5b00; }
   .tag.kind { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
   .tag.exists { background: #fde2e0; color: #8a2a20; }
-  .imported-note { background: #fff3cd; color: #3b2f00; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+  .imported-note { background: #fff3cd; color: #3b2f00; border-radius: var(--r); padding: 8px 12px; margin: 8px 0; }
   .imported-note button { margin: 6px 0 0; padding: 6px 12px; font-size: 0.9em; }
   .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .exit-screen { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; font-size: 1.2em; }
-  .backup-bar { font-size: 0.9em; margin: 0 0 8px; opacity: 0.85; }
-  .backup-bar.bad { position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 40; opacity: 1; margin: 0; padding: 8px 12px; border-radius: 6px; background: #fde2e0; color: #8a2a20; border: 1px solid #8a2a20; }
-  .backup-bar.sync-bad { opacity: 1; font-weight: bold; }
-  .conflict { border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; margin: 8px 0; line-height: 1.6; overflow-wrap: anywhere; }
+  .backup-bar { font-size: 0.9em; margin: 0 0 12px; color: var(--muted); }
+  .backup-bar.bad { position: fixed; bottom: calc(var(--nav-bottom) + 8px); inset-inline: calc(var(--nav) + 8px) 8px; z-index: 40; margin: 0; padding: 8px 12px; border-radius: var(--r); background: #fde2e0; color: #8a2a20; border: 1px solid #8a2a20; }
+  .backup-bar.sync-bad { color: var(--text); font-weight: 600; }
+  .conflict { border: 1px solid var(--accent); border-radius: var(--r); padding: 8px 10px; margin: 8px 0; line-height: 1.6; overflow-wrap: anywhere; }
   .conflict.done { opacity: 0.7; }
   .conflict button { margin: 6px 0 0 8px; padding: 5px 10px; font-size: 0.9em; }
   .backup-bar button { margin: 0 8px 0 0; padding: 4px 10px; font-size: 0.95em; }
   .trigger-list label { display: inline-block; margin: 4px 0 0 12px; font-weight: normal; }
   .trigger-list input { width: auto; margin: 0 0 0 4px; }
-  .complaint-block { border: 1px solid var(--block); border-radius: 6px; padding: 8px 12px 12px; margin-top: 12px; }
+  .complaint-block { border: 1px solid var(--block); border-radius: var(--r); padding: 8px 12px 12px; margin-top: 12px; }
   .complaint-block select { width: 100%; margin-top: 4px; }
   .complaint-block .date-row input { width: 50%; margin-top: 0; }
   .complaint-block .date-row select { width: 50%; margin-top: 0; }
   .complaints-title { margin: 16px 0 0; font-size: 1.1em; font-weight: bold; }
-  .complaint { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px; padding: 10px 12px; margin: 8px 0; }
+  .complaint { background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r); padding: 10px 12px; margin: 8px 0; }
   .complaint .now-row { margin: 6px 0; }
   .complaint .now-row input { width: 90px; display: inline-block; margin: 0 4px; padding: 4px 6px; }
   .bar { height: 14px; background: var(--bar); border-radius: 7px; overflow: hidden; margin: 6px 0 4px; }
   .bar .fill { height: 100%; background: var(--accent); width: 0; transition: width 0.2s; }
-  .bar .fill.bad { background: #c0392b; }
-  details.setting { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .bar .fill.bad { background: var(--bad); }
+  details.setting { border-bottom: 1px solid var(--line); padding: 10px 0; }
   details.setting:last-of-type { border-bottom: none; }
-  details.setting summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+  details.setting summary { cursor: pointer; font-weight: 600; padding: 6px 4px; border-radius: var(--r); }
+  details.setting summary:hover { background: var(--accent-soft); }
   .setting-body { padding: 4px 0 8px; }
   .setting-body select { width: 100%; margin-top: 4px; flex: none; }
   .setting-body button { margin-top: 10px; }
@@ -214,7 +230,7 @@
   details.ex-group > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
   .ex-cat-label { font-size: 0.85em; color: var(--muted); margin-top: 6px; }
   .ex-pick-cat { width: 100%; }
-  .brief { border-inline-start: 4px solid var(--accent); background: var(--panel); border-radius: 6px; padding: 8px 12px; margin: 4px 0 8px; font-size: 0.95em; line-height: 1.6; }
+  .brief { border: 1px solid var(--panel-border); background: var(--panel); border-radius: var(--r); padding: 8px 12px; margin: 4px 0 8px; font-size: 0.95em; line-height: 1.6; }
   .brief:empty { display: none; }
   .brief-row b { color: var(--accent); }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 1.15em; }
@@ -229,12 +245,13 @@
   .list-tools button { margin: 0; white-space: nowrap; }
   .today-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .today-row:last-child { border-bottom: none; }
-  .today-row .time { font-weight: bold; min-width: 52px; }
-  .today-row .who { background: none; color: var(--accent); margin: 0; padding: 2px 4px; font-weight: bold; text-decoration: underline; }
+  .today-row .time { font-weight: 600; min-width: 52px; font-variant-numeric: tabular-nums; }
+  .today-row .who { background: none; color: var(--accent); margin: 0; padding: 2px 4px; font-weight: 600; font-size: 1.05em; }
+  .today-row .who:hover, .today-note button.who:hover { background: none; text-decoration: underline; }
   .today-row button.act { margin: 0; padding: 4px 12px; font-size: 0.9em; }
-  .today-row.waiting { background: rgba(230, 160, 20, 0.14); border-radius: 6px; padding-inline: 6px; }
+  .today-row.waiting { background: rgba(230, 160, 20, 0.14); border-radius: var(--r); padding-inline: 6px; }
   .today-row .spacer { flex: 1; }
-  .remind-banner { background: rgba(230, 160, 20, 0.18); border-radius: 6px; padding: 8px 12px; margin: 10px 0 4px; font-weight: bold; }
+  .remind-banner { background: rgba(230, 160, 20, 0.18); border-radius: var(--r); padding: 8px 12px; margin: 10px 0 4px; font-weight: bold; }
   .remind-banner button { margin: 0 8px; padding: 4px 14px; font-size: 0.9em; }
   .remind-list { padding: 6px 0 10px; line-height: 1.8; }
   .today-sub { font-weight: bold; margin: 12px 0 2px; color: var(--accent); }
@@ -242,7 +259,7 @@
   .visit-row.compact { padding: 8px 6px; }
   .visit-row.compact .visit-sum { flex: 1; min-width: 180px; }
   .visit-row.compact button { padding: 3px 10px; }
-  .visit-row.visit-edit { background: var(--panel); border-radius: 6px; padding: 8px; margin: 0 0 6px; }
+  .visit-row.visit-edit { background: var(--panel); border-radius: var(--r); padding: 8px; margin: 0 0 6px; }
   .tag.st-arrived { background: #dff1e7; color: #1f6b43; }
   .tag.st-missed { background: #fde2e0; color: #8a2a20; }
   .tag.st-cancelled { background: #e6e6e6; color: #555; }
@@ -254,13 +271,13 @@
   .visit-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 6px; }
   .visit-actions button { margin: 0; padding: 3px 10px; font-size: 0.85em; }
   .today-note { padding: 6px 0; }
-  .today-note.bad { color: #c0392b; font-weight: bold; }
+  .today-note.bad { color: var(--bad); font-weight: bold; }
   .today-note button.who { background: none; color: inherit; margin: 0; padding: 0 4px; text-decoration: underline; font-weight: bold; }
   .care { display: grid; gap: 10px; margin: 8px 0; }
-  .care-box { border: 2px solid var(--accent); border-radius: 10px; padding: 12px 14px; background: var(--card); }
+  .care-box { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; background: var(--card); }
   .care-box.last { border: 1px solid var(--panel-border); background: var(--panel); }
   .care-box h3 { margin: 0 0 8px; font-size: 1.15em; color: var(--accent); }
-  .care-remind { background: rgba(230, 160, 20, 0.18); border-radius: 6px; padding: 8px 10px; margin: 6px 0; font-size: 1.1em; }
+  .care-remind { background: rgba(230, 160, 20, 0.18); border-radius: var(--r); padding: 8px 10px; margin: 6px 0; font-size: 1.1em; }
   .care-sub { font-weight: bold; margin: 10px 0 2px; }
   .care-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0; }
   .care-ex .pay-toggle { margin: 0; }
@@ -271,12 +288,12 @@
   .log-line b { color: var(--text); }
   .log-line .tag { font-size: 0.9em; margin-inline: 0 6px; }
   .where-row { margin: 4px 0; }
-  details.prog { margin: 8px 0; border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 12px; background: var(--panel); }
+  details.prog { margin: 8px 0; border: 1px solid var(--panel-border); border-radius: var(--r); padding: 6px 12px; background: var(--panel); }
   details.prog > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
-  .statusbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  .statusbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r); padding: 10px 12px; margin: 8px 0; }
   .statusbar .stat .k { color: var(--muted); font-size: 0.85em; }
   .statusbar .stat .v { font-weight: bold; font-size: 1.05em; }
-  .statusbar .stat.bad .v { color: #c0392b; }
+  .statusbar .stat.bad .v { color: var(--bad); }
   .stat-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
   .stat-actions button { margin: 0; padding: 6px 14px; font-size: 0.9em; }
   .pay-toggle { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -292,14 +309,14 @@
   .archive-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
   .archive-row button { margin-top: 0; }
   .suggest-wrap { position: relative; }
-  .suggest { position: absolute; inset-inline: 0; top: 100%; z-index: 6; background: var(--card); border: 1px solid var(--accent); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); max-height: 240px; overflow-y: auto; }
+  .suggest { position: absolute; inset-inline: 0; top: 100%; z-index: 6; background: var(--card); border: 1px solid var(--accent); border-radius: var(--r); box-shadow: 0 4px 12px rgba(0,0,0,0.25); max-height: 240px; overflow-y: auto; }
   .suggest.hidden { display: none; }
   .suggest .hint { padding: 6px 10px; color: var(--muted); font-size: 0.85em; border-bottom: 1px solid var(--line); }
   .suggest .item { display: block; width: 100%; text-align: right; margin: 0; padding: 10px; background: none; color: var(--text); border-radius: 0; border-bottom: 1px solid var(--line); }
   .suggest .item:hover, .suggest .item.active { background: var(--accent-soft); }
   .trend { margin: 4px 0 0; font-weight: bold; }
   .trend.good { color: var(--accent); }
-  .trend.bad { color: #c0392b; }
+  .trend.bad { color: var(--bad); }
   .trend.flat { color: var(--muted); }
   svg.chart { max-width: 420px; margin-top: 6px; direction: ltr; }
   .chart-grid { stroke: var(--line); stroke-width: 1; }
@@ -310,41 +327,125 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
   button.chip { margin: 0; padding: 6px 12px; min-width: 38px; background: var(--card); color: var(--accent); border: 1px solid var(--accent); border-radius: 16px; }
   button.chip:hover { background: var(--accent-soft); }
-  button.chip.on { background: var(--accent); color: #fff; }
+  button.chip.on { background: var(--accent); color: var(--on-accent); }
   .admin-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
   .admin-row input { margin: 0; flex: 1; }
   .admin-row button { margin: 0; padding: 6px 12px; font-size: 0.9em; }
   /* מסך הנעילה: כל עוד הוא מוצג, שאר האפליקציה מוסתרת */
   body.locked > :not(#lockScreen) { display: none; }
   body:not(.locked) > #lockScreen { display: none; }
-  .lock-box { max-width: 480px; margin: 6vh auto 0; }
+  .lock-box { max-width: 460px; margin: 8vh auto 0; padding: 26px 28px 28px; }
   .lock-box h1 { font-size: 1.4em; margin-top: 0; }
   .lock-box p { line-height: 1.6; }
   .lock-box .show-pw { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
   .lock-box .show-pw input { width: auto; margin: 0; }
   .lock-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   .lock-actions button { margin: 0; }
-  .recovery-code { direction: ltr; text-align: center; font-family: Consolas, "Courier New", monospace; font-size: 1.35em; line-height: 1.8; padding: 12px; border: 2px dashed var(--accent); border-radius: 8px; user-select: text; }
+  .recovery-code { direction: ltr; text-align: center; font-family: Consolas, "Courier New", monospace; font-size: 1.35em; line-height: 1.8; padding: 12px; border: 2px dashed var(--accent); border-radius: var(--r); user-select: text; }
   button.lock-btn { margin: 0; padding: 9px 14px; white-space: nowrap; }
+  button.lock-btn::before { content: ""; display: inline-block; width: 1.1em; height: 1.1em; margin-inline-end: 6px; vertical-align: -0.18em; background: currentColor;
+    -webkit-mask: var(--lock-icon) center / contain no-repeat; mask: var(--lock-icon) center / contain no-repeat; }
+  :root { --lock-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+  /* תפריט קבוע: בצד במחשב, למטה בטלפון */
+  .mainnav { position: fixed; z-index: 25; inset-block: 0; inset-inline-start: 0; width: var(--nav); box-sizing: border-box; padding: 16px 8px; display: flex; flex-direction: column; gap: 6px; background: var(--card); border-inline-end: 1px solid var(--line); overflow-y: auto; }
+  .mainnav button { margin: 0; padding: 10px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; color: var(--muted); font-size: 0.8em; line-height: 1.2; }
+  .mainnav button.hidden { display: none; }
+  .mainnav button:hover { color: var(--text); background: var(--bg); }
+  .mainnav button[aria-current] { background: var(--accent-soft); color: var(--accent); }
+  .mainnav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mainnav .nav-gap { flex: 1; }
+  /* מקום קבוע לפס הגלילה, כדי שהתפריט לא יזוז בין החלונות. הרקע שלו בצבע התפריט */
+  html:has(body:not(.locked)) { scrollbar-gutter: stable; background: #fff; }
+  html:has(body.dark:not(.locked)) { background: #172024; }
+  body { min-height: 100vh; box-sizing: border-box; }
+  .setting-body .date-row > * { flex: 1; width: auto; min-width: 0; margin-top: 0; }
+  .tag:empty { display: none; }
+  .next-card:not(.hidden) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border-color: var(--accent); }
+  .next-card > div { flex: 1; min-width: 180px; }
+  .next-card button { margin: 0; }
+  .next-when { color: var(--accent); font-weight: 600; }
+  .next-name { font-size: 1.5em; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .today-date { color: var(--muted); font-size: 0.75em; font-weight: normal; margin-inline-start: 8px; }
+  /* חוגת היום וגוף האדם */
+  .scene-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+  .scene-canvas:active { cursor: grabbing; }
+  .dial-stage { position: relative; height: 320px; flex: 2 1 340px !important; min-width: 0 !important; overflow: hidden; }
+  .next-card.has-dial > .next-info { flex: 1 1 200px; }
+  .next-card.has-dial { border-color: var(--line); }
+  .dial-label, .dial-clock { position: absolute; left: 0; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .next-card button.dial-label { padding: 7px 5px; font-size: 13px; line-height: 1; background: none; border: none; color: var(--on-accent); transition: none; }
+  .next-card button.dial-label.sel { color: #14100d; font-size: 14px; }
+  .next-card button.dial-label.past { color: #0f1a1f; }
+  body.dark .next-card button.dial-label.past { color: #fff; }
+  .next-card button.dial-label.shared { padding: 3px 5px; font-size: 13px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 7px; }
+  .next-card button.dial-label.shared.sel { background: #f56b33; color: #14100d; border-color: #f56b33; }
+  .next-card button.dial-label.shared.past { color: var(--muted); }
+  .dial-clock { font-size: 1.6em; font-weight: 600; pointer-events: none; }
+  .next-info button { margin-top: 12px; }
+  .body-wrap { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 20px; }
+  .body-stage { flex: 1 1 300px; min-width: 0; height: 470px; background: var(--bg); border-radius: var(--r-lg); overflow: hidden; }
+  .body-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .body-side > button { margin: 0; }
+  .body-note { margin: 0; font-size: 0.85em; }
+  .flip { height: 104px; perspective: 800px; }
+  .flip > button { position: relative; width: 100%; height: 100%; margin: 0; padding: 0; border: none; background: none; color: var(--text); text-align: right; font-weight: normal; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .flip > button[aria-pressed="true"] { transform: rotateY(180deg); }
+  .flip-face { position: absolute; inset: 0; box-sizing: border-box; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); overflow: hidden; }
+  .flip-back { transform: rotateY(180deg); flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .flip-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .flip-name { font-weight: 600; font-size: 1.05em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flip-sub { color: var(--muted); font-size: 0.88em; line-height: 1.3; }
+  .flip-num { flex: none; font-size: 2.6em; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .body-time { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+  .body-time label { margin: 0; }
+  .body-time input { padding: 0; border: none; background: none; accent-color: var(--accent); }
+  .body-when { font-weight: 600; }
+  @media (max-width: 759px) { .body-stage { height: 390px; } .dial-stage { height: 290px; flex-basis: 100% !important; } }
+  /* חלונות שמתחלפים */
+  @keyframes viewIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .view, .section, .cs-pane.swap { animation: viewIn 0.26s ease-out; }
+  .clientscreen, .logscreen, #formBox, .modal { animation: fadeIn 0.2s ease-out; }
+  .modal-box { animation: viewIn 0.2s ease-out; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  @media (max-width: 759px) {
+    body:not(.locked) { padding: 16px 14px calc(var(--nav-bottom) + 16px); }
+    .mainnav { inset: auto 0 0 0; width: auto; height: var(--nav-bottom); flex-direction: row; gap: 2px; padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); border-inline-end: none; border-top: 1px solid var(--line); overflow: hidden; }
+    .mainnav button { flex: 1; min-width: 0; justify-content: center; padding: 4px 0; font-size: 12px; }
+    .mainnav .nav-gap { display: none; }
+    .tabs { flex-wrap: wrap; }
+    .cs-bar { position: relative; }
+    .cs-actions > button.cs-primary { flex: 1 0 100%; }
+    .cs-more > summary { white-space: nowrap; }
+    .admin-row { flex-wrap: wrap; }
+    .admin-row input { min-width: 140px; }
+  }
   .recovery-input { direction: ltr; font-family: Consolas, "Courier New", monospace; }
 </style>
 </head>
 <body class="locked">
 <div id="lockScreen"></div>
+<nav class="mainnav" id="mainNav" aria-label="תפריט ראשי">
+  <button type="button" data-view="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>היום</button>
+  <button type="button" data-view="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a4 4 0 0 1 0 7.4M18.5 14.4a6.5 6.5 0 0 1 3 5.6"/></svg>לקוחות</button>
+  <button type="button" data-view="card" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16a3 3 0 0 1 6 0M15 9h3M15 13h3"/></svg>כרטיס לקוח</button>
+  <button type="button" data-view="settings" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>הגדרות</button>
+  <span class="nav-gap"></span>
+  <button type="button" id="modeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="modeLabel">כהה</span></button>
+</nav>
 <div class="container">
   <div class="topbar">
     <h1 id="appTitle">מעקב לקוחות – קליניקה</h1>
     <div class="top-actions">
-      <button type="button" id="exitBtn">גיבוי ויציאה</button>
-      <button type="button" class="secondary lock-btn">🔒 נעל</button>
-      <button type="button" id="settingsBtn" class="secondary">הגדרות</button>
+      <button type="button" id="exitBtn" class="secondary">גיבוי ויציאה</button>
+      <button type="button" class="secondary lock-btn">נעל</button>
     </div>
   </div>
   <p class="subtitle" id="appSubtitle"></p>
   <div id="autoBackupBar" class="backup-bar"></div>
   <div id="syncBar" class="backup-bar hidden" role="status"></div>
 
-  <div class="box hidden" id="settingsPanel">
+  <div class="box view hidden" id="settingsPanel">
     <h2>הגדרות</h2>
 
     <details class="setting" open>
@@ -560,7 +661,7 @@
     <div class="box-head">
       <h2 id="formTitle">הוספת לקוח</h2>
       <span id="dirtyBadge" class="tag exists hidden"></span>
-      <button type="button" class="secondary lock-btn">🔒 נעל</button>
+      <button type="button" class="secondary lock-btn">נעל</button>
       <button type="button" id="closeFormBtn" class="secondary">סגור</button>
     </div>
     <form id="clientForm">
@@ -641,12 +742,15 @@
     </form>
   </div>
 
+  <div class="view" id="viewToday">
+  <div class="box next-card hidden" id="nextBox"></div>
   <div class="box" id="todayBox">
-    <h2>היום</h2>
+    <h2>היום<span class="today-date" id="todayDate"></span></h2>
     <div id="todayList"></div>
   </div>
+  </div>
 
-  <div class="box">
+  <div class="box view hidden" id="viewClients">
     <h2>רשימת לקוחות</h2>
     <div class="list-tools">
       <input id="clientSearch" type="search" placeholder="חפש לקוח..." autocomplete="off">
@@ -1221,6 +1325,7 @@
 
   async function vaultBoot(start) {
     if (!vaultPage) vaultPage = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    try { document.body.classList.toggle("dark", localStorage.getItem("clientTracker.dark") === "1"); } catch (err) {}
     try {
       if (!window.crypto || !crypto.subtle || !window.indexedDB) throw new Error("unsupported");
       var info = await vaultTx("readonly", function (meta) { return meta.get("keys"); });
@@ -1704,7 +1809,531 @@ function startApp() {
     refreshClientScreen();
   }
 
+  // ================= תלת-ממד: חוגת היום וגוף האדם =================
+  // הכול מצויר כאן, בלי ספריות ובלי קבצים מבחוץ. אם אין תמיכה בדפדפן, האפליקציה עובדת בלי הציור.
+
+  // צורת הגוף: גושים (מרכז, רדיוסים, חלקות החיבור) ומוטות (שני קצוות, שני עוביים, חלקות). x הוא מרחק מקו האמצע
+  var BODY_BLOBS = [
+    [0,1.685,-0.008,0.074,0.097,0.092,0.016],[0,1.625,0.026,0.053,0.068,0.06,0.064],[0,1.574,0.056,0.022,0.016,0.02,0.048],[0.075,1.652,-0.008,0.009,0.028,0.017,0.013],
+    [0,1.28,-0.004,0.147,0.2,0.104,0.08],[0.07,1.345,0.062,0.083,0.058,0.04,0.056],[0.112,1.27,-0.03,0.058,0.14,0.068,0.08],[0.075,1.36,-0.075,0.07,0.09,0.035,0.064],
+    [0,1.09,0.004,0.112,0.18,0.086,0.16],[0,0.955,0,0.145,0.115,0.096,0.16],[0.074,0.905,-0.055,0.08,0.08,0.072,0.056],
+    [0.196,1.405,-0.014,0.056,0.066,0.058,0.064],[0.226,1.26,0.004,0.037,0.085,0.04,0.048],[0.263,1.035,-0.008,0.039,0.08,0.041,0.048],
+    [0.112,0.73,0.022,0.066,0.17,0.062,0.064],[0.1,0.49,0.016,0.045,0.05,0.046,0.048],[0.108,0.36,-0.034,0.047,0.11,0.045,0.048],[0.105,0.036,-0.055,0.032,0.036,0.034,0.048],[0.291,0.81,0.03,0.019,0.052,0.041,0.048]];
+  var BODY_RODS = [
+    [0,1.668,0.084,0,1.638,0.098,0.008,0.012,0.026],[0,1.6,-0.018,0,1.46,-0.02,0.053,0.058,0.048],[0.02,1.525,-0.032,0.15,1.45,-0.028,0.032,0.034,0.08],[0,1.41,-0.012,0.13,1.412,-0.016,0.062,0.056,0.064],
+    [0.2,1.39,-0.015,0.252,1.11,-0.02,0.047,0.036,0.048],[0.252,1.11,-0.02,0.285,0.865,0.02,0.038,0.024,0.048],
+    [0.088,0.9,0,0.1,0.51,0.004,0.092,0.054,0.064],[0.1,0.49,0,0.105,0.09,-0.02,0.047,0.032,0.048],[0.105,0.055,-0.03,0.122,0.026,0.125,0.037,0.026,0.048],
+    [0.283,0.835,0.058,0.278,0.765,0.086,0.013,0.01,0.019],[0.294,0.785,0.003,0.294,0.71,0.004,0.011,0.009,0.013],[0.296,0.785,0.024,0.297,0.69,0.028,0.011,0.009,0.013],[0.296,0.785,0.046,0.297,0.695,0.052,0.011,0.009,0.013],[0.293,0.79,0.066,0.293,0.715,0.075,0.011,0.009,0.013]];
+
+  // מרחק מנקודה לפני הגוף (שלילי = בפנים)
+  function bodyDist(x, y, z) {
+    x = Math.abs(x);
+    var d = 9, i, e, a, b, c, p, q;
+    function join(v, k) { var h = Math.max(k - Math.abs(d - v), 0) / k; d = Math.min(d, v) - h * h * k * 0.25; }
+    for (i = 0; i < BODY_BLOBS.length; i++) {
+      e = BODY_BLOBS[i]; a = (x - e[0]) / e[3]; b = (y - e[1]) / e[4]; c = (z - e[2]) / e[5];
+      p = Math.sqrt(a * a + b * b + c * c);
+      a /= e[3]; b /= e[4]; c /= e[5];
+      q = Math.sqrt(a * a + b * b + c * c);
+      join(q ? p * (p - 1) / q : -e[3], e[6]);
+    }
+    for (i = 0; i < BODY_RODS.length; i++) {
+      e = BODY_RODS[i];
+      var X = e[3] - e[0], Y = e[4] - e[1], Z = e[5] - e[2];
+      a = x - e[0]; b = y - e[1]; c = z - e[2];
+      p = Math.max(0, Math.min(1, (a * X + b * Y + c * Z) / (X * X + Y * Y + Z * Z)));
+      a -= X * p; b -= Y * p; c -= Z * p;
+      join(Math.sqrt(a * a + b * b + c * c) - e[6] - (e[7] - e[6]) * p, e[8]);
+    }
+    return Math.max(d, 0.004 - y);
+  }
+
+  // בונה את פני הגוף במנות קצרות, כדי שהמסך לא ייתקע. אין כאן שום מידע על לקוחות, ולכן התוצאה נשמרת עד סגירת הדף
+  function buildBodyMesh(done) {
+    if (window.clinicBodyMesh) { done(window.clinicBodyMesh); return; }
+    var s = 0.0105, nx = 66, ny = 174, nz = 33, ox = -s * 32.5, oy = -0.012, oz = -0.158;
+    var F = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), V = [], I = [], jobs = [], z;
+    function at(x, y, z) { return x + nx * (y + ny * z); }
+    function sample(z) {
+      for (var y = 0; y < ny; y += 3) for (var x = 0; x < nx / 2; x += 3) {
+        var mid = bodyDist(ox + (x + 1) * s, oy + (y + 1) * s, oz + (z + 1) * s);
+        for (var k = 0; k < 27; k++) {
+          var X = x + k % 3, Y = y + Math.floor(k / 3) % 3, Z = z + Math.floor(k / 9);
+          var f = Math.abs(mid) > 0.045 ? mid : bodyDist(ox + X * s, oy + Y * s, oz + Z * s);
+          F[at(X, Y, Z)] = f; F[at(nx - 1 - X, Y, Z)] = f;
+        }
+      }
+    }
+    function points(z) {
+      var c = new Float32Array(8);
+      for (var y = 0; y < ny - 1; y++) for (var x = 0; x < nx - 1; x++) {
+        var n = 0, a0 = 0, a1 = 0, a2 = 0, k, neg = 0;
+        for (k = 0; k < 8; k++) { c[k] = F[at(x + (k & 1), y + (k >> 1 & 1), z + (k >> 2))]; if (c[k] < 0) neg++; }
+        if (!neg || neg === 8) continue;
+        for (k = 0; k < 8; k++) for (var b = 1; b < 8; b *= 2) {
+          if ((k & b) || (c[k] < 0) === (c[k | b] < 0)) continue;
+          var t = c[k] / (c[k] - c[k | b]);
+          a0 += (k & 1) + (b === 1 ? t : 0); a1 += (k >> 1 & 1) + (b === 2 ? t : 0); a2 += (k >> 2) + (b === 4 ? t : 0); n++;
+        }
+        var px = ox + (x + a0 / n) * s, py = oy + (y + a1 / n) * s, pz = oz + (z + a2 / n) * s, h = 0.003;
+        var gx = bodyDist(px + h, py, pz) - bodyDist(px - h, py, pz), gy = bodyDist(px, py + h, pz) - bodyDist(px, py - h, pz), gz = bodyDist(px, py, pz + h) - bodyDist(px, py, pz - h);
+        var l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1, w = bodyDist(px, py, pz);
+        gx /= l; gy /= l; gz /= l;
+        id[at(x, y, z)] = V.length / 9;
+        V.push(px - gx * w, py - gy * w, pz - gz * w, gx, gy, gz, -1, 0, 0);
+      }
+    }
+    var U = [[0, 1, 0], [0, 0, 1], [1, 0, 0]], W = [[0, 0, 1], [1, 0, 0], [0, 1, 0]], D = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    function faces(z) {
+      for (var y = 1; y < ny - 1; y++) for (var x = 1; x < nx - 1; x++) for (var i = 0; i < 3; i++) {
+        var u = U[i], w = W[i], d = D[i];
+        if ((F[at(x, y, z)] < 0) === (F[at(x + d[0], y + d[1], z + d[2])] < 0)) continue;
+        var A = id[at(x, y, z)], B = id[at(x - u[0], y - u[1], z - u[2])], G = id[at(x - w[0], y - w[1], z - w[2])];
+        var E = id[at(x - u[0] - w[0], y - u[1] - w[1], z - u[2] - w[2])];
+        I.push(A, B, E, A, E, G);
+      }
+    }
+    for (z = 0; z < nz; z += 3) jobs.push([sample, z]);
+    for (z = 0; z < nz - 1; z++) jobs.push([points, z]);
+    for (z = 1; z < nz - 1; z++) jobs.push([faces, z]);
+    (function step() {
+      var until = performance.now() + 12;
+      while (jobs.length && performance.now() < until) { var j = jobs.shift(); j[0](j[1]); }
+      if (jobs.length) { setTimeout(step, 0); return; }
+      window.clinicBodyMesh = { v: new Float32Array(V), i: new Uint16Array(I) };
+      done(window.clinicBodyMesh);
+    })();
+  }
+
+  // צבע לפי עוצמה: ירוק (0) דרך כתום עד אדום. אותו חישוב נמצא גם בתוך הציור של הגוף
+  function painColor(l) {
+    if (l < 0) return [0.36, 0.52, 0.62];
+    var a = l < 4 ? [0.05, 0.72, 0.60] : [1, 0.70, 0.16], b = l < 4 ? [1, 0.70, 0.16] : [0.93, 0.17, 0.10];
+    var k = Math.max(0, Math.min(1, l < 4 ? (l - 1) / 3 : (l - 4) / 3.5));
+    return a.map(function (v, i) { return v + (b[i] - v) * k; });
+  }
+
+  function makeScene() {
+    var cv = document.createElement("canvas"), gl = null, U = {}, prog, buf, ready = 0, lost = false;
+    var mode = "", model = null, raf = 0, last = 0, liveUntil = 0, drag = null;
+    var ang = 0, to = null, tilt = 0, heights = {}, SPOTS = 8, TAU = Math.PI * 2;
+    cv.className = "scene-canvas";
+    cv.setAttribute("role", "img");
+    function still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    function dark() { return document.body.classList.contains("dark"); }
+
+    var VS = "attribute vec3 p,n,c;uniform vec4 cam;uniform vec3 ctr;uniform float ar;varying vec3 P,N,C,E;" +
+      "vec3 R(vec3 q){float s=sin(cam.x),o=cos(cam.x);q=vec3(q.x*o+q.z*s,q.y,-q.x*s+q.z*o);s=sin(cam.y);o=cos(cam.y);return vec3(q.x,q.y*o-q.z*s,q.y*s+q.z*o);}" +
+      "void main(){P=p;C=c;N=R(n);vec3 q=R(p-ctr);float w=cam.z-q.z;E=vec3(-q.xy,w);gl_Position=vec4(q.x*cam.w/ar,q.y*cam.w,(w-cam.z)*.4*w/cam.z,w);}";
+    var FS = "precision highp float;varying vec3 P,N,C,E;uniform vec4 sp[8];uniform vec2 lv[8];uniform float dk,tm;" +
+      "vec3 pc(float l){if(l<0.)return vec3(.36,.52,.62);return l<4.?mix(vec3(.05,.72,.60),vec3(1.,.70,.16),clamp((l-1.)/3.,0.,1.)):mix(vec3(1.,.70,.16),vec3(.93,.17,.10),clamp((l-4.)/3.5,0.,1.));}" +
+      "void main(){vec3 n=normalize(N),e=normalize(E),L=normalize(vec3(-.45,.65,.62));float k=max(dot(n,L),0.),f=max(dot(n,normalize(vec3(.8,.1,.35))),0.),rim=pow(1.-max(dot(n,e),0.),2.6);vec3 b=C;" +
+      "if(C.x<0.){b=mix(vec3(.70,.79,.83),vec3(.22,.36,.43),dk);for(int i=0;i<8;i++){if(sp[i].w<=0.)continue;float d=distance(P,sp[i].xyz)/sp[i].w,m=exp(-d*d);b=mix(b,pc(lv[i].x),smoothstep(.12,.75,m));" +
+      "b=mix(b,vec3(1.),.55*lv[i].y*smoothstep(.86,1.,sin(d*9.-tm*2.6))*exp(-d*.95)*step(.5,d));}}" +
+      "vec3 c=b*(mix(.42,.34,dk)+.66*k+.2*f)+vec3(.16)*pow(max(dot(n,normalize(L+e)),0.),26.)+mix(vec3(.30,.42,.46)*.25,vec3(.25,.88,.75)*.75,dk)*rim;gl_FragColor=vec4(c,1.);}";
+
+    function init() {
+      gl = cv.getContext("webgl", { antialias: true, alpha: true });
+      if (!gl) return false;
+      function shader(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); gl.attachShader(prog, o); }
+      prog = gl.createProgram();
+      shader(gl.VERTEX_SHADER, VS); shader(gl.FRAGMENT_SHADER, FS);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
+      gl.useProgram(prog);
+      ["cam", "ctr", "ar", "sp", "lv", "dk", "tm"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      buf = { body: gl.createBuffer(), idx: gl.createBuffer(), dial: gl.createBuffer() };
+      gl.enable(gl.DEPTH_TEST);
+      ready = 0;
+      return true;
+    }
+    function needBody() {
+      buildBodyMesh(function (m) {
+        if (!gl || lost || ready) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf.body); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW);
+        ready = m.i.length;
+        kick(0);
+      });
+    }
+    function attribs(b) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      ["p", "n", "c"].forEach(function (n, i) {
+        var l = gl.getAttribLocation(prog, n);
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 36, i * 12);
+      });
+    }
+
+    // קשת עבה: מזווית לזווית, מרדיוס לרדיוס, מגובה לגובה
+    function arc(V, a0, a1, r0, r1, y0, y1, c) {
+      var n = Math.max(1, Math.ceil((a1 - a0) / 0.09));
+      function P(a, r, y) { return [Math.sin(a) * r, y, -Math.cos(a) * r]; }
+      function Q(p, m) { [0, 1, 2, 0, 2, 3].forEach(function (i) { V.push(p[i][0], p[i][1], p[i][2], m[0], m[1], m[2], c[0], c[1], c[2]); }); }
+      for (var i = 0; i < n; i++) {
+        var a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n, m = (a + b) / 2, sx = Math.sin(m), sz = -Math.cos(m);
+        Q([P(a, r0, y1), P(a, r1, y1), P(b, r1, y1), P(b, r0, y1)], [0, 1, 0]);
+        Q([P(a, r1, y0), P(b, r1, y0), P(b, r1, y1), P(a, r1, y1)], [sx, 0, sz]);
+        if (r0) Q([P(a, r0, y0), P(b, r0, y0), P(b, r0, y1), P(a, r0, y1)], [-sx, 0, -sz]);
+      }
+      if (a1 - a0 > 6.28) return;
+      Q([P(a0, r0, y0), P(a0, r1, y0), P(a0, r1, y1), P(a0, r0, y1)], [-Math.cos(a0), 0, -Math.sin(a0)]);
+      Q([P(a1, r0, y0), P(a1, r1, y0), P(a1, r1, y1), P(a1, r0, y1)], [Math.cos(a1), 0, Math.sin(a1)]);
+    }
+    function cssColor(name) {
+      var h = getComputedStyle(document.body).getPropertyValue(name).trim();
+      if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; });
+    }
+
+    function frame(now) {
+      raf = 0;
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if (!gl || lost || !model || !cv.isConnected || !w || !h) return; // לא נראה עכשיו: לא מציירים
+      var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+      var k = still() ? 1 : 1 - Math.exp(-dt * 6), moving = false, dpr = Math.min(2, window.devicePixelRatio || 1);
+      function ease(from, target) {
+        if (Math.abs(target - from) < 0.002) return target;
+        if (k < 1) moving = true;
+        return from + (target - from) * k;
+      }
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      if (to !== null) ang = ease(ang, to);
+      var dk = dark(), V = [], line = dk ? [0.15, 0.24, 0.29] : [0.80, 0.86, 0.89], day = mode === "day";
+      var ctr = day ? [0, 0.02, 0] : [0, 0.845, 0], dist = day ? 4.2 : 5.2, tl = day ? tilt + 0.85 : tilt + 0.1;
+      var zoom = day ? Math.min(2.9 * w / h, 4) : Math.min(5.05, 9.4 * w / h);
+      var sp = new Float32Array(SPOTS * 4), lv = new Float32Array(SPOTS * 2);
+      if (day) {
+        arc(V, 0, TAU, 0.62, 1, -0.15, 0.03, line);
+        arc(V, 0, TAU, 0, 0.5, -0.15, -0.03, dk ? [0.09, 0.15, 0.19] : [0.90, 0.94, 0.95]);
+        for (var i = 0; i < 60; i++) arc(V, i * TAU / 60 - 0.006, i * TAU / 60 + 0.006, i % 5 ? 1.05 : 1.03, 1.1, -0.02, i % 5 ? 0 : 0.03, dk ? [0.45, 0.58, 0.64] : [0.33, 0.43, 0.49]);
+        var accent = cssColor("--accent");
+        model.items.forEach(function (it) {
+          var target = it.off ? 0.03 : it.key === model.sel ? 0.34 : 0.12;
+          heights[it.key] = ease(heights[it.key] === undefined ? 0 : heights[it.key], target);
+          var th = 0.32 / it.lanes, r1 = 0.97 - it.lane * th;
+          arc(V, it.h * TAU / 12 + 0.015, (it.h + it.len) * TAU / 12 - 0.015, r1 - th + 0.02, r1, 0.03, 0.03 + heights[it.key],
+            it.key === model.sel ? model.pick : it.off || it.past ? (dk ? [0.27, 0.38, 0.44] : [0.60, 0.68, 0.72]) : accent);
+        });
+        var t = new Date(), nh = t.getHours() + t.getMinutes() / 60;
+        arc(V, nh * TAU / 12 - 0.012, nh * TAU / 12 + 0.012, 0.5, 1.02, 0.03, 0.07, dk ? [0.95, 0.97, 0.98] : [0.07, 0.13, 0.18]);
+      } else {
+        model.items.forEach(function (it, n) {
+          it.lv = it.lv === undefined || it.level < 0 || it.lv < 0 ? it.level : ease(it.lv, it.level);
+          it.g = ease(it.g || 0, Math.max(0, Math.min(100, it.pct || 0)) / 100);
+          it.up = ease(it.up || 0, model.sel === n ? 1 : 0);
+          var r = 0.40 - n * 0.09;
+          arc(V, 0, TAU, r, r + 0.07, -0.05, -0.03, line);
+          if (it.g > 0.005) arc(V, 0, it.g * TAU, r, r + 0.07, -0.03, 0.01 + it.up * 0.05, painColor(it.lv));
+        });
+        model.spots.slice(0, SPOTS).forEach(function (s, n) {
+          sp.set(s.p, n * 4);
+          lv[n * 2] = model.items[s.n].lv;
+          lv[n * 2 + 1] = model.sel === null || model.sel === s.n ? 1 : 0;
+        });
+      }
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform4f(U.cam, ang, tl, dist, zoom);
+      gl.uniform3fv(U.ctr, ctr);
+      gl.uniform1f(U.ar, w / h);
+      gl.uniform4fv(U.sp, sp);
+      gl.uniform2fv(U.lv, lv);
+      gl.uniform1f(U.dk, dk ? 1 : 0);
+      gl.uniform1f(U.tm, still() ? 0 : (now / 1000) % 1000);
+      attribs(buf.dial);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, V.length / 9);
+      if (!day && ready) {
+        attribs(buf.body);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.idx);
+        gl.drawElements(gl.TRIANGLES, ready, gl.UNSIGNED_SHORT, 0);
+      }
+      if (day) placeLabels(w, h, ctr[1], dist, tl, zoom);
+      if (moving || drag || (!still() && now < liveUntil)) raf = requestAnimationFrame(frame);
+    }
+    function placeLabels(w, h, cy, dist, tl, zoom) {
+      function put(el, a, r, y) {
+        var x = Math.sin(a) * r, z = -Math.cos(a) * r, s = Math.sin(ang), o = Math.cos(ang), X = x * o + z * s, Z = -x * s + z * o;
+        s = Math.sin(tl); o = Math.cos(tl);
+        var Y = (y - cy) * o - Z * s, W = dist - ((y - cy) * s + Z * o);
+        el.style.transform = "translate(" + (w / 2 + X * zoom / W * h / 2).toFixed(1) + "px," + (h / 2 - Y * zoom / W * h / 2).toFixed(1) + "px) translate(-50%,-50%)";
+      }
+      model.items.forEach(function (it) {
+        var th = 0.32 / it.lanes;
+        put(it.el, (it.h + it.len / 2 + (it.lane - (it.lanes - 1) / 2) * 0.95) * TAU / 12, 0.98 - (it.lane + 0.5) * th, 0.03 + heights[it.key]);
+      });
+      put(model.clock, 0, 0, -0.03);
+      model.clock.textContent = new Date().toTimeString().slice(0, 5);
+    }
+
+    // מצייר עכשיו, וממשיך רק כל עוד משהו זז (או ms נוספות), כדי לא לבזבז סוללה
+    function kick(ms) {
+      liveUntil = Math.max(liveUntil, performance.now() + (ms || 0));
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+    function turnTo(a) { to = a + Math.round((ang - a) / TAU) * TAU; kick(6000); }
+
+    cv.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY }; to = null; cv.setPointerCapture(e.pointerId); kick(0); });
+    cv.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      ang += (e.clientX - drag.x) * 0.011;
+      tilt = Math.max(-0.3, Math.min(0.4, tilt + (e.clientY - drag.y) * 0.005));
+      drag = { x: e.clientX, y: e.clientY };
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) { cv.addEventListener(t, function () { drag = null; kick(3000); }); });
+    cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; });
+    cv.addEventListener("webglcontextrestored", function () { lost = false; if (init()) { if (mode === "body") needBody(); kick(0); } });
+    window.addEventListener("resize", function () { kick(0); });
+    setInterval(function () { if (mode === "day") kick(0); }, 20000); // השעה והמחוג
+
+    if (!init()) return null;
+    setTimeout(needBody, 1200); // מוכן מראש, כדי שהכרטיס הראשון ייפתח מהר
+    return {
+      kick: kick, turnTo: turnTo,
+      angle: function () { return to === null ? ang : to; },
+      mount: function (stage, kind, m, a, from) {
+        if (mode !== kind) { tilt = 0; heights = {}; }
+        mode = kind; model = m; ang = from === undefined ? a : from; to = a;
+        stage.insertBefore(cv, stage.firstChild);
+        cv.setAttribute("aria-label", m.label);
+        if (kind === "body") needBody();
+        kick(kind === "body" ? 6000 : 0);
+      },
+      // לפני נעילה: מוחק את הציור ואת מה שהוא יודע על הלקוח
+      drop: function () { model = null; mode = ""; cv.remove(); var x = gl && gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
+    };
+  }
+  var scene = null;
+  try { scene = makeScene(); } catch (err) { scene = null; }
+
+  // ----- מקום הכאב על הגוף, לפי "אזור בגוף" שנכתב בתלונה -----
+  // כל שורה: מילים, מקום (x לצד, y גובה, z קדימה), רדיוס, ואז: "צד" = חובה ימין או שמאל, או מספר = כמה לזוז אם נכתב צד
+  var BODY_AREAS = [
+    [/לסת|סנטר/, 0, 1.59, 0.06, 0.07, 0.04], [/מצח/, 0, 1.71, 0.085, 0.06, 0.03], [/עורף/, 0, 1.55, -0.07, 0.07, 0.03],
+    [/צוואר|צואר/, 0, 1.53, -0.02, 0.09, 0.035],
+    [/שכמ|שכם/, 0.09, 1.36, -0.11, 0.075, "צד"],
+    [/כתפ|כתף/, 0.215, 1.41, -0.01, 0.09, "צד"],
+    [/מרפק/, 0.255, 1.11, -0.02, 0.062, "צד"],
+    [/שורש\s*(ה|כף\s*ה?)?יד|פרק\s*(כף\s*)?ה?יד/, 0.285, 0.87, 0.02, 0.05, "צד"],
+    [/כפ?ף?\s*ה?יד|כפות\s*ה?ידיים|אצבעות\s*ה?יד|אגודל/, 0.292, 0.78, 0.035, 0.075, "צד"],
+    [/(^|[\s.])[בה]?אמה(?![א-ת])/, 0.27, 0.99, 0, 0.075, "צד"],
+    [/זרוע/, 0.235, 1.25, 0, 0.08, "צד"],
+    [/גב\s*ה?תחתון|מותני|מותן|לומבל|(^|[\s.])L[1-5]/i, 0, 1.06, -0.085, 0.085, 0.065],
+    [/גב\s*ה?עליון/, 0, 1.38, -0.11, 0.095, 0.075],
+    [/גב\s*ה?(אמצעי|מרכזי)|חזי(?!ת)|טורקל/, 0, 1.23, -0.095, 0.095, 0.075],
+    [/(^|[\s.])[בהמ]?גב(?![א-ת])/, 0, 1.2, -0.1, 0.17, 0.08],
+    [/צלע/, 0.12, 1.2, 0.05, 0.08, "צד"], [/חזה/, 0, 1.35, 0.1, 0.1, 0.075], [/בטן/, 0, 1.08, 0.09, 0.095, 0.06],
+    [/מפשע/, 0.06, 0.87, 0.075, 0.05, "צד"], [/ישבן|עכוז/, 0.078, 0.9, -0.125, 0.075, "צד"],
+    [/מפרק\s*ה?ירך/, 0.155, 0.9, 0, 0.075, "צד"], [/(^|[\s.])[בה]?אגן(?![א-ת])/, 0, 0.96, 0, 0.17, 0.07],
+    [/ירך\s*ה?אחורי|ירכיים\s*ה?אחורי|המסטרינג/, 0.1, 0.7, -0.065, 0.09, "צד"], [/ארבע\s*ראשי|ירך\s*ה?קדמי/, 0.11, 0.72, 0.085, 0.09, "צד"],
+    [/ירך|ירכי/, 0.105, 0.72, 0, 0.12, "צד"], [/ברך|ברכי/, 0.1, 0.49, 0.05, 0.062, "צד"],
+    [/תאומים|שריר\s*ה?תאום|סובך/, 0.106, 0.35, -0.075, 0.075, "צד"], [/(^|[\s.])[בה]?שוק/, 0.105, 0.33, 0, 0.085, "צד"],
+    [/קרסול/, 0.105, 0.09, -0.02, 0.06, "צד"], [/(^|[\s.])[בה]?עקב(?![א-ת])/, 0.105, 0.04, -0.08, 0.05, "צד"],
+    [/כפ?ף?\s*ה?רגל|כפות\s*ה?רגליים|אצבעות\s*ה?רגל|בוהן/, 0.115, 0.03, 0.06, 0.08, "צד"],
+    [/(^|[\s.])[בה]?ראש(?![א-ת])/, 0, 1.75, 0.01, 0.09, 0.04]
+  ];
+  // מחזיר נקודות על הגוף, ומה חסר כדי לסמן. לא מנחש צד ולא מנחש אזור
+  function bodySpots(cl) {
+    var out = [], missing = "", text = (cl.area || "").trim() || (cl.text || "");
+    text.split(/[,;+\/\n]|\sו(?=[א-ת]{3})/).forEach(function (part) {
+      if (!part.trim()) return;
+      var rest = " " + part.trim() + " ", hit = false;
+      var right = /ימי[נן]|ימני/.test(rest), left = /שמאל/.test(rest);
+      if ((!right && !left && /שתי|שני\s|שניה|צדד|ברכיים|כתפיים|מרפקים|קרסוליים|ירכיים|ידיים|רגליים|שוקיים/.test(rest))) right = left = true;
+      BODY_AREAS.forEach(function (a) {
+        if (!a[0].test(rest)) return;
+        rest = rest.replace(a[0], " ");
+        hit = true;
+        if (a[5] === "צד" && !right && !left) { missing = "side"; return; }
+        // הימין של הלקוח הוא x שלילי: כשהוא עומד מולנו, הימין שלו משמאלנו
+        var dx = a[5] === "צד" ? a[1] : a[5];
+        if (a[5] !== "צד" && right === left) { out.push([0, a[2], a[3], a[4]]); return; }
+        if (right) out.push([-dx, a[2], a[3], a[4]]);
+        if (left) out.push([dx, a[2], a[3], a[4]]);
+      });
+      if (!hit) missing = missing || "area";
+    });
+    return { spots: out, missing: out.length ? "" : missing || "area" };
+  }
+  // לאיזה צד לסובב כדי לראות את הנקודה
+  function faceSpot(p) {
+    var a = p[2] > -0.05 ? Math.atan2(-p[0], 0.3) : Math.PI + Math.atan2(p[0], 0.3);
+    return a + (Math.abs(p[0]) < 0.01 ? 0.35 : 0);
+  }
+
+  // החלק בכרטיס הלקוח: הגוף, כרטיס מתהפך לכל תלונה, ומעבר בין הביקורים
+  var bodyView = {}; // לכל לקוח: הזווית והתלונה שנבחרו, כדי שלא יקפצו כשהמסך נבנה מחדש
+  function buildBodyPanel(c) {
+    var list = isPatient(c) ? (c.complaints || []) : [];
+    if (!list.length) return null;
+    var state = bodyView[c.id], first = !state;
+    if (first) state = bodyView[c.id] = { sel: null };
+    if (state.sel !== null && !list[state.sel]) state.sel = null;
+    var wrap = mk("div", undefined, "body-wrap"), side = mk("div", undefined, "body-side"), cards = [], spots = [];
+
+    // עצירות על ציר הזמן: ההתחלה, כל ביקור שתועד, והמצב הנוכחי
+    var days = [];
+    (c.visits || []).filter(function (v) { return v.log && v.log.values && list.some(function (cl) { return v.log.values[cl.id] && !isNaN(parseFloat(v.log.values[cl.id].to)); }); })
+      .sort(function (a, b) { return dtOf(a.date, a.time) - dtOf(b.date, b.time); }).forEach(function (v) { days.push(v); });
+    var stops = [{ label: "בהתחלה", vals: list.map(function (cl) { return cl.start; }) }];
+    days.forEach(function (v) {
+      var prev = stops[stops.length - 1].vals;
+      stops.push({ label: fmtDate(v.date), vals: list.map(function (cl, i) { var x = v.log.values[cl.id]; return x && !isNaN(parseFloat(x.to)) ? x.to : prev[i]; }) });
+    });
+    var nowVals = list.map(function (cl) { return cl.current; }), end = stops[stops.length - 1];
+    if (stops.length > 1 && String(end.vals) === String(nowVals)) end.label = "עכשיו"; else stops.push({ label: "עכשיו", vals: nowVals });
+    if (String(stops[0].vals) === String(nowVals) && stops.length === 2) stops.shift();
+
+    var items = list.map(function (cl, i) {
+      var found = bodySpots(cl);
+      found.spots.forEach(function (p) { spots.push({ p: p, n: i }); });
+      return { cl: cl, spots: found.spots, missing: found.missing, level: -1, pct: 0 };
+    });
+    var model = { items: items, spots: spots, sel: state.sel, label: "" };
+
+    items.forEach(function (it, i) {
+      var cl = it.cl, holder = mk("div", undefined, "flip"), b = mk("button");
+      b.type = "button";
+      var front = mk("span", undefined, "flip-face"), back = mk("span", undefined, "flip-face flip-back"), txt = mk("span", undefined, "flip-text");
+      txt.appendChild(mk("span", cl.text || cl.type, "flip-name"));
+      txt.appendChild(mk("span", !scene ? (cl.area || "") : it.missing === "side" ? "לסימון על הגוף הוסף ימין או שמאל באזור" : it.missing ? "לסימון על הגוף כתוב אזור, למשל גב תחתון" : cl.area || "לחץ להצגה על הגוף", "flip-sub"));
+      front.appendChild(txt);
+      it.num = mk("span", "", "flip-num");
+      front.appendChild(it.num);
+      back.appendChild(mk("span", cl.text || cl.type, "flip-name"));
+      back.appendChild(mk("span", "בהתחלה " + (cl.start || "–") + " · היעד " + (cl.goal || "–")));
+      it.back = mk("span", "");
+      back.appendChild(it.back);
+      b.appendChild(front); b.appendChild(back);
+      b.onclick = function () { choose(state.sel === i ? null : i); };
+      holder.appendChild(b);
+      side.appendChild(holder);
+      cards.push(b);
+    });
+    function choose(i) {
+      state.sel = model.sel = i;
+      cards.forEach(function (b, n) { b.setAttribute("aria-pressed", String(n === i)); });
+      if (!scene) return;
+      if (i !== null && items[i].spots.length) scene.turnTo(state.ang = faceSpot(items[i].spots[0])); else scene.kick(2000);
+    }
+    function showStop(n) {
+      var s = stops[n];
+      items.forEach(function (it, i) {
+        var val = parseFloat(s.vals[i]), pct = progressPct({ start: it.cl.start, goal: it.cl.goal, current: s.vals[i] });
+        it.pct = pct;
+        it.level = isNaN(val) ? -1 : it.cl.type === "טווח תנועה" ? (pct === null ? -1 : Math.max(0, Math.min(10, 8 * (1 - pct / 100)))) : Math.max(0, Math.min(10, val));
+        it.num.textContent = isNaN(val) ? "–" : it.cl.type === "טווח תנועה" ? val + "°" : val;
+        it.back.textContent = pct === null ? "חסר מספר התחלה או יעד" : pct < 0 ? "החמרה לעומת ההתחלה" : pct + "% מהדרך ליעד";
+      });
+      model.label = "מודל של גוף אדם. " + items.map(function (it) { return (it.cl.text || it.cl.type) + ": " + it.num.textContent + (it.spots.length ? "" : ", לא מסומן על הגוף"); }).join(". ");
+      if (scene) { var cv = wrap.querySelector("canvas"); if (cv) cv.setAttribute("aria-label", model.label); scene.kick(3000); }
+    }
+    if (stops.length > 1) {
+      var row = mk("div", undefined, "body-time"), lab = mk("label", "מעבר בין הביקורים"), val = mk("span", "", "body-when"), range = document.createElement("input");
+      range.type = "range"; range.min = "0"; range.max = String(stops.length - 1); range.step = "1"; range.value = range.max; range.id = "bodyRange";
+      lab.setAttribute("for", "bodyRange");
+      val.setAttribute("aria-live", "polite");
+      val.textContent = stops[stops.length - 1].label;
+      range.oninput = function (e) { e.stopPropagation(); val.textContent = stops[+range.value].label; showStop(+range.value); };
+      row.appendChild(lab); row.appendChild(val); row.appendChild(range);
+      side.appendChild(row);
+    }
+    if (scene) {
+      var stage = mk("div", undefined, "body-stage");
+      wrap.appendChild(stage);
+      var spin = mk("button", "סובב לצד השני", "secondary");
+      spin.type = "button";
+      spin.onclick = function () { scene.turnTo(state.ang = scene.angle() + Math.PI); };
+      side.appendChild(spin);
+      side.appendChild(mk("p", "אדום: כואב. ירוק: משתפר. ימין ושמאל הם של הלקוח. הטבעות מראות כמה מהדרך ליעד.", "empty body-note"));
+    } else wrap.classList.add("flat");
+    wrap.appendChild(side);
+    showStop(stops.length - 1);
+    cards.forEach(function (b, n) { b.setAttribute("aria-pressed", String(n === state.sel)); });
+    // נקרא אחרי שהמסך כבר מוצג
+    wrap.mountScene = function () {
+      if (!scene) return;
+      if (first) {
+        var worst = items.filter(function (it) { return it.spots.length; }).sort(function (a, b) { return b.level - a.level; })[0];
+        state.ang = worst ? faceSpot(worst.spots[0]) : 0.35;
+      }
+      scene.mount(stage, "body", model, state.ang, first ? state.ang - 2.4 : undefined);
+      first = false;
+    };
+    return wrap;
+  }
+
+  // ----- חוגת היום -----
+  var dialSel = ""; // הפגישה שנבחרה בחוגה
+  function buildDial(items, onPick) {
+    var stage = mk("div", undefined, "dial-stage"), now = new Date();
+    var model = { items: [], sel: dialSel, pick: settings.theme === "כתום" ? [0.05, 0.58, 0.55] : [0.96, 0.42, 0.20], label: "חוגת היום: " + (items.length === 1 ? "פגישה אחת" : items.length + " פגישות") };
+    items.forEach(function (it, i) {
+      var p = it.time.split(":"), h = +p[0] + p[1] / 60, st = it.v ? it.v.status : "scheduled", next = items.slice(i + 1).filter(function (x) { return x.time > it.time; })[0];
+      var len = 0.84;
+      if (next) { var q = next.time.split(":"); len = Math.max(0.3, Math.min(len, +q[0] + q[1] / 60 - h)); }
+      var el = mk("button", it.time, "dial-label");
+      el.type = "button";
+      el.setAttribute("aria-label", it.time + " " + displayName(it.c.fullName));
+      el.onclick = function () { onPick(it.key); };
+      model.items.push({ key: it.key, h: h, len: len, lane: 0, lanes: 1, off: st === "cancelled" || st === "missed", past: st === "arrived" || dtOf(it.date, it.time) <= now, el: el });
+      stage.appendChild(el);
+    });
+    // בחוגה של 12 שעות, 08:00 ו-20:00 נופלות על אותו מקום: מחלקים ביניהן את הרוחב
+    model.items.forEach(function (a, i) {
+      var clash = model.items.slice(0, i).filter(function (b) { var d = Math.abs(a.h % 12 - b.h % 12); return Math.min(d, 12 - d) < 0.7 && (Math.abs(a.h - b.h) > 6 || a.h === b.h); });
+      while (clash.some(function (b) { return b.lane === a.lane; })) a.lane++;
+      if (clash.length) [a].concat(clash).forEach(function (b) { b.lanes = Math.max(b.lanes, a.lane + 1); });
+    });
+    model.clock = mk("span", "", "dial-clock");
+    stage.appendChild(model.clock);
+    stage.pick = function (key) {
+      model.sel = key;
+      model.items.forEach(function (it) { it.el.className = "dial-label" + (it.key === key ? " sel" : it.off || it.past ? " past" : "") + (it.lanes > 1 ? " shared" : ""); it.el.setAttribute("aria-pressed", String(it.key === key)); });
+      scene.kick(0);
+    };
+    stage.mountScene = function () { scene.mount(stage, "day", model, stage.angle || 0); };
+    return stage;
+  }
+
+  // ----- חלונות ראשיים: היום, לקוחות והגדרות. כרטיס הלקוח נפתח מעליהם, לצד התפריט -----
+  var VIEWS = { today: "viewToday", clients: "viewClients", settings: "settingsPanel" };
+  var currentView = "today";
+  var lastClientId = ""; // הלקוח האחרון שנפתח, לכפתור "כרטיס לקוח" בתפריט
+
+  function drawNav() {
+    var active = currentClient ? "card" : currentView;
+    document.querySelectorAll("#mainNav [data-view]").forEach(function (b) {
+      if (b.dataset.view === active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      if (b.dataset.view === "card") b.classList.toggle("hidden", !clients.some(function (c) { return c.id === lastClientId; }));
+    });
+  }
+  function showView(name) {
+    if (currentClient) closeClientScreen();
+    if (name !== currentView) window.scrollTo(0, 0);
+    currentView = name;
+    Object.keys(VIEWS).forEach(function (k) { document.getElementById(VIEWS[k]).classList.toggle("hidden", k !== name); });
+    drawNav();
+    if (scene) scene.kick(0);
+  }
+  document.querySelectorAll("#mainNav [data-view]").forEach(function (b) {
+    b.onclick = function () {
+      if (b.dataset.view !== "card") { showView(b.dataset.view); return; }
+      var c = clients.filter(function (x) { return x.id === lastClientId; })[0];
+      if (c && c !== currentClient) openClientScreen(c);
+    };
+  });
+
+  // ראשי תיבות לריבוע שליד השם. כששמות מוסתרים מוצגת רק האות הראשונה, כמו ברשימה
+  function initials(name) {
+    var words = (name || "").trim().split(/\s+/);
+    return words[0].charAt(0) + (settings.privacy || !words[1] ? "" : words[1].charAt(0));
+  }
+
   function renderList() {
+    drawNav();
     var list = document.getElementById("clientList");
     list.innerHTML = "";
     if (clients.length === 0) {
@@ -1744,7 +2373,10 @@ function startApp() {
       var nameBtn = document.createElement("button");
       nameBtn.type = "button";
       nameBtn.className = "client-name";
-      nameBtn.textContent = displayName(c.fullName);
+      var avatar = mk("span", initials(c.fullName), "avatar");
+      avatar.setAttribute("aria-hidden", "true");
+      nameBtn.appendChild(avatar);
+      nameBtn.appendChild(mk("span", displayName(c.fullName)));
       var kindTag = document.createElement("span");
       kindTag.className = "tag kind";
       kindTag.textContent = clientKind(c) === "שניהם" ? "מטופל ומתאמן" : clientKind(c);
@@ -2399,7 +3031,7 @@ function startApp() {
         "<strong>תלונה " + i + "</strong>" +
         '<label for="c' + i + 'text">ניסוח התלונה</label><input id="c' + i + 'text">' +
         '<label for="c' + i + 'type">סוג</label><select id="c' + i + 'type">' + opts + "</select>" +
-        '<div id="c' + i + 'areaWrap"><label for="c' + i + 'area">אזור בגוף</label><input id="c' + i + 'area"></div>' +
+        '<div id="c' + i + 'areaWrap"><label for="c' + i + 'area">אזור בגוף</label><input id="c' + i + 'area" placeholder="למשל: גב תחתון, ברך ימין"></div>' +
         '<label for="c' + i + 'durNum">כואב כבר (משך)</label>' +
         '<div class="date-row"><input id="c' + i + 'durNum" type="number" min="0" step="any">' +
         '<select id="c' + i + 'durUnit"><option value="">יחידה</option><option value="ימים">ימים</option>' +
@@ -3718,7 +4350,7 @@ function startApp() {
   var locking = false, lastActive = Date.now();
 
   function lockBtn() {
-    var b = mk("button", "🔒 נעל", "secondary lock-btn");
+    var b = mk("button", "נעל", "secondary lock-btn");
     b.type = "button";
     b.onclick = function (e) { e.stopPropagation(); lockApp(); };
     return b;
@@ -3744,7 +4376,7 @@ function startApp() {
     var until = Date.now() + 8000;
     while ((autoRunning || driveBusy) && Date.now() < until) await new Promise(function (r) { setTimeout(r, 100); });
     await vaultIdle();
-    if (!Object.keys(vaultFailed).length) { closed = true; vaultClose(); return; }
+    if (!Object.keys(vaultFailed).length) { closed = true; if (scene) scene.drop(); vaultClose(); return; }
     var v = lockView("האפליקציה מוסתרת, אבל עוד לא ננעלה", [
       "שמירת השינויים האחרונים נכשלה. הם עדיין בזיכרון, ולכן אל תסגור את הדף."]);
     v.buttons([["נסה שוב לנעול", async function () { vaultRetry(); await finishLock(); }],
@@ -4860,8 +5492,7 @@ function startApp() {
   // ----- היסטוריית התנגשויות ועותקים -----
   function openSyncHistory() {
     if (!formBox.classList.contains("hidden") || visitLogOpen) return;
-    if (currentClient) closeClientScreen();
-    document.getElementById("settingsPanel").classList.remove("hidden");
+    showView("settings");
     document.getElementById("syncBox").open = true;
     renderSyncHistory();
     document.getElementById("syncHistory").scrollIntoView();
@@ -4950,12 +5581,12 @@ function startApp() {
     document.getElementById("deviceName").value = device.name;
     syncReady = true;
     drawSyncBar();
-    if (!syncOn()) return;
     var clicked = navigator.userActivation && navigator.userActivation.isActive;
-    if (tokenOk() || (clicked && localStorage.getItem(DRIVE_ACCOUNT_KEY) && navigator.onLine !== false)) runSync({ connect: !tokenOk() });
+    if (syncOn() && (tokenOk() || (clicked && localStorage.getItem(DRIVE_ACCOUNT_KEY) && navigator.onLine !== false))) runSync({ connect: !tokenOk() });
     var lastCheck = Date.now();
+    // פועל תמיד, גם כשהסנכרון מופעל לראשונה באמצע העבודה
     setInterval(function () {
-      if (document.visibilityState !== "visible" || driveBusy || closed) return;
+      if (!syncOn() || document.visibilityState !== "visible" || driveBusy || closed) return;
       if (Date.now() - lastCheck < (syncProblem === "wait" ? 5000 : 60000) || (syncProblem === "wait" && uiBusy())) return;
       lastCheck = Date.now();
       if (syncProblem !== "decision") runSync({});
@@ -5048,17 +5679,26 @@ function startApp() {
   var SETTINGS_KEY = "clientTracker.settings";
   var defaultSettings = {
     title: "מעקב לקוחות – קליניקה", clinic: "", therapist: "",
-    theme: "ירוק", mode: "light", font: "Arial", size: "16",
-    width: "700", spacing: "normal", privacy: false, waOffer: true, wa: null, remindDays: 2, remindDaily: true, myEmail: "", mailApp: "gmail", hideWaBtn: false, phoneCountry: "972", lockMinutes: "10"
+    look: 2, theme: "ירוק", mode: "light", font: "Segoe UI", size: "16",
+    width: "960", spacing: "normal", privacy: false, waOffer: true, wa: null, remindDays: 2, remindDaily: true, myEmail: "", mailApp: "gmail", hideWaBtn: false, phoneCountry: "972", lockMinutes: "10"
   };
-  var settings = Object.assign({}, defaultSettings, loadJSON(SETTINGS_KEY, {}));
+  // הגדרות מלפני המראה החדש: מצב התצוגה, וגופן ורוחב שהיו ברירת המחדל, מתחלפים פעם אחת בברירת המחדל החדשה
+  function upgradeLook(s) {
+    if (s.look) return s;
+    delete s.mode;
+    if (s.font === "Arial") delete s.font;
+    if (s.width === "700") delete s.width;
+    return s;
+  }
+  var settings = Object.assign({}, defaultSettings, upgradeLook(loadJSON(SETTINGS_KEY, {})));
 
+  // לכל צבע: ראשי, מעבר עכבר, רקע עדין וטקסט על הצבע. קודם למצב בהיר ואחר כך למצב כהה
   var themes = {
-    "ירוק": { a: "#2e7d6b", d: "#256858", s: "#eef3f2", sd: "#2f3d3a" },
-    "כחול": { a: "#2b6cb0", d: "#235a96", s: "#ebf2fa", sd: "#2c3a4d" },
-    "סגול": { a: "#6b46c1", d: "#58389f", s: "#f1ecfa", sd: "#393250" },
-    "אפור": { a: "#4a5568", d: "#3a4352", s: "#eef0f3", sd: "#3a3f47" },
-    "כתום": { a: "#c05621", d: "#a2461a", s: "#fbf0e8", sd: "#4a3a30" }
+    "ירוק": { light: ["#0b7a5f", "#086049", "#dff3ec", "#fff"], dark: ["#3ddbb0", "#66e6c3", "#17352f", "#06231b"] },
+    "כחול": { light: ["#1f66c1", "#184f97", "#e3eefb", "#fff"], dark: ["#7ab8ff", "#9ccaff", "#1a2f47", "#04203d"] },
+    "סגול": { light: ["#6b46c1", "#55359f", "#eee8fb", "#fff"], dark: ["#b9a2ff", "#cdbdff", "#2d2547", "#1d1040"] },
+    "אפור": { light: ["#46545c", "#35414a", "#e6ebed", "#fff"], dark: ["#b7c6cc", "#ced9dd", "#2a363c", "#101a1e"] },
+    "כתום": { light: ["#b04a12", "#8d3a0d", "#fbeadf", "#fff"], dark: ["#ffab78", "#ffc4a0", "#3d2a1d", "#331402"] }
   };
   var spacings = {
     compact: { pad: "10px", gap: "12px", lab: "6px" },
@@ -5077,9 +5717,9 @@ function startApp() {
     var dark = settings.mode === "dark";
     var sp = spacings[settings.spacing] || spacings.normal;
     var st = document.documentElement.style;
-    st.setProperty("--accent", theme.a);
-    st.setProperty("--accent-dark", theme.d);
-    st.setProperty("--accent-soft", dark ? theme.sd : theme.s);
+    ["--accent", "--accent-dark", "--accent-soft", "--on-accent"].forEach(function (name, i) {
+      document.body.style.setProperty(name, theme[dark ? "dark" : "light"][i]);
+    });
     st.setProperty("--font", '"' + settings.font + '", Arial, sans-serif');
     st.setProperty("--size", settings.size + "px");
     st.setProperty("--width", settings.width + "px");
@@ -5087,12 +5727,16 @@ function startApp() {
     st.setProperty("--gap", sp.gap);
     st.setProperty("--lab", sp.lab);
     document.body.classList.toggle("dark", dark);
+    try { localStorage.setItem("clientTracker.dark", dark ? "1" : "0"); } catch (err) {}
+    document.getElementById("modeLabel").textContent = dark ? "בהיר" : "כהה";
+    document.getElementById("modeBtn").setAttribute("aria-label", dark ? "מעבר למצב בהיר" : "מעבר למצב כהה");
     var title = settings.title.trim() || defaultSettings.title;
     document.getElementById("appTitle").textContent = title;
     document.title = title;
     var sub = [settings.clinic.trim(), settings.therapist.trim()].filter(Boolean).join(" · ");
     document.getElementById("appSubtitle").textContent = sub;
     document.getElementById("appSubtitle").style.display = sub ? "" : "none";
+    if (scene) scene.kick(0);
   }
 
   function saveSettings() { saveJSON(SETTINGS_KEY, settings); }
@@ -5224,10 +5868,11 @@ function startApp() {
     renderWaSettings();
   };
 
-  document.getElementById("settingsBtn").onclick = function () {
-    var panel = document.getElementById("settingsPanel");
-    panel.classList.toggle("hidden");
-    if (!panel.classList.contains("hidden")) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("modeBtn").onclick = function () {
+    settings.mode = settings.mode === "dark" ? "light" : "dark";
+    saveSettings();
+    applySettings();
+    fillSettingsInputs();
   };
 
   document.getElementById("resetSettingsBtn").onclick = function () {
@@ -6617,11 +7262,53 @@ function startApp() {
     return b;
   }
 
+  // הפגישה הקרובה ביותר מכל הלקוחות הפעילים
+  function renderNext() {
+    var box = document.getElementById("nextBox"), best = null;
+    clients.forEach(function (c) {
+      var it = c.archived ? null : nextVisitItem(c);
+      if (it && (!best || itemWhen(it) < itemWhen(best))) best = it;
+    });
+    var items = todayItems(), old = box.querySelector(".dial-stage"), info = mk("div", undefined, "next-info");
+    var bestKey = best ? best.c.id + "|" + best.date + "|" + best.time : "";
+    box.innerHTML = "";
+    box.classList.toggle("hidden", !best && !scene);
+    box.classList.toggle("has-dial", !!scene);
+    // בלי בחירה שלך מוצגת הפגישה הבאה, ואם אין עוד היום, האחרונה של היום
+    function shown() {
+      return items.filter(function (it) { return it.key === dialSel; })[0] || best || items[items.length - 1];
+    }
+    function drawInfo() {
+      var it = shown();
+      info.innerHTML = "";
+      if (!it) { info.appendChild(mk("div", "אין פגישות קרובות", "next-when")); info.appendChild(mk("div", "פגישות שתקבע יופיעו על החוגה.", "empty")); return; }
+      var c = it.c, isNext = c.id + "|" + it.date + "|" + it.time === bestKey;
+      info.appendChild(mk("div", (isNext ? "הפגישה הבאה · " : "") + dayLabel(it.date) + " " + it.time, "next-when"));
+      info.appendChild(mk("div", displayName(c.fullName), "next-name"));
+      info.appendChild(mk("div", it.v ? it.v.sessionType : ((c.schedule || {}).sessionType || defaultSession(c)), "empty"));
+      var open = mk("button", "פתח כרטיס");
+      open.type = "button";
+      open.onclick = function () { openClientCard(c); };
+      info.appendChild(open);
+    }
+    drawInfo();
+    box.appendChild(info);
+    if (!scene || currentClient) return; // כשכרטיס לקוח פתוח הציור שייך אליו. בסגירה "היום" נבנה מחדש
+    function keyOf(it) { return it ? it.c.id + "|" + it.date + "|" + it.time : ""; }
+    var stage = buildDial(items, function (key) { dialSel = key; stage.pick(key); drawInfo(); });
+    if (old && old.contains(document.querySelector(".scene-canvas"))) stage.angle = scene.angle();
+    box.appendChild(stage);
+    stage.pick(keyOf(shown()));
+    stage.mountScene();
+  }
+
   function renderToday() {
     var box = document.getElementById("todayList");
     if (!box) return;
     box.innerHTML = "";
     var now = new Date();
+    document.getElementById("todayDate").textContent = now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
+    renderNext();
     var items = todayItems();
     if (items.length === 0) {
       var none = document.createElement("div");
@@ -8132,7 +8819,7 @@ function startApp() {
       if (c.card) {
         var left = cardLeft(c);
         var line = mk("div", "נותרו " + left + " מתוך " + c.card.size + " כניסות");
-        if (left <= 1) line.style.color = "#c0392b";
+        if (left <= 1) line.style.color = "var(--bad)";
         cardBox.appendChild(line);
         // מחיר הכרטיסייה ואם שולמה
         var cardPayRow = mk("div", undefined, "chips");
@@ -8564,7 +9251,7 @@ function startApp() {
 
     // שורה עליונה קבועה
     var bar = mk("div", undefined, "cs-bar");
-    var back = mk("button", "→ חזרה לרשימה", "secondary");
+    var back = mk("button", currentView === "clients" ? "→ חזרה לרשימה" : "→ חזרה", "secondary");
     back.type = "button";
     back.onclick = closeClientScreen;
     bar.appendChild(back);
@@ -8632,7 +9319,7 @@ function startApp() {
     CLIENT_TABS.forEach(function (t) {
       var b = mk("button", t[1], "cs-tab");
       b.type = "button";
-      b.onclick = function () { show(t[0]); };
+      b.onclick = function () { show(t[0]); panes[t[0]].classList.add("swap"); };
       tabsRow.appendChild(b);
       tabBtns[t[0]] = b;
       panes[t[0]] = mk("div", undefined, "cs-pane");
@@ -8640,11 +9327,14 @@ function startApp() {
     inner.appendChild(tabsRow);
 
     // סקירה: היום עם הלקוח והביקור האחרון, והתקדמות בקצרה
+    var bodyPanel = buildBodyPanel(c);
+    if (bodyPanel) panes.overview.appendChild(bodyPanel);
     panes.overview.appendChild(buildCarePanel(c));
     var items = logItems(c);
     if (items.length) {
       var mini = mk("div", undefined, "cs-mini");
-      mini.appendChild(mk("h3", "התקדמות בקצרה"));
+      if (bodyPanel) items = items.filter(function (item) { return c.complaints.indexOf(item.cl) < 0; });
+      if (items.length) mini.appendChild(mk("h3", bodyPanel ? "מטרות אימון בקצרה" : "התקדמות בקצרה"));
       items.forEach(function (item) {
         var cl = item.cl;
         var pct = progressPct(cl);
@@ -8695,13 +9385,17 @@ function startApp() {
         panes[t[0]].classList.toggle("hidden", t[0] !== key);
         tabBtns[t[0]].classList.toggle("active", t[0] === key);
       });
+      if (scene) scene.kick(key === "overview" ? 3000 : 0);
     }
     show(tabState[c.id]);
     root.appendChild(inner);
+    if (bodyPanel) bodyPanel.mountScene();
   }
 
   function openClientScreen(c, tab) {
     currentClient = c;
+    lastClientId = c.id;
+    drawNav();
     if (tab) tabState[c.id] = tab;
     buildClientScreen(c);
     updateBodyLock();
