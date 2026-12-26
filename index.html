@@ -163,6 +163,10 @@
   .exit-screen { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; font-size: 1.2em; }
   .backup-bar { font-size: 0.9em; margin: 0 0 8px; opacity: 0.85; }
   .backup-bar.bad { position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 40; opacity: 1; margin: 0; padding: 8px 12px; border-radius: 6px; background: #fde2e0; color: #8a2a20; border: 1px solid #8a2a20; }
+  .backup-bar.sync-bad { opacity: 1; font-weight: bold; }
+  .conflict { border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; margin: 8px 0; line-height: 1.6; overflow-wrap: anywhere; }
+  .conflict.done { opacity: 0.7; }
+  .conflict button { margin: 6px 0 0 8px; padding: 5px 10px; font-size: 0.9em; }
   .backup-bar button { margin: 0 8px 0 0; padding: 4px 10px; font-size: 0.95em; }
   .trigger-list label { display: inline-block; margin: 4px 0 0 12px; font-weight: normal; }
   .trigger-list input { width: auto; margin: 0 0 0 4px; }
@@ -310,19 +314,35 @@
   .admin-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
   .admin-row input { margin: 0; flex: 1; }
   .admin-row button { margin: 0; padding: 6px 12px; font-size: 0.9em; }
+  /* מסך הנעילה: כל עוד הוא מוצג, שאר האפליקציה מוסתרת */
+  body.locked > :not(#lockScreen) { display: none; }
+  body:not(.locked) > #lockScreen { display: none; }
+  .lock-box { max-width: 480px; margin: 6vh auto 0; }
+  .lock-box h1 { font-size: 1.4em; margin-top: 0; }
+  .lock-box p { line-height: 1.6; }
+  .lock-box .show-pw { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .lock-box .show-pw input { width: auto; margin: 0; }
+  .lock-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .lock-actions button { margin: 0; }
+  .recovery-code { direction: ltr; text-align: center; font-family: Consolas, "Courier New", monospace; font-size: 1.35em; line-height: 1.8; padding: 12px; border: 2px dashed var(--accent); border-radius: 8px; user-select: text; }
+  button.lock-btn { margin: 0; padding: 9px 14px; white-space: nowrap; }
+  .recovery-input { direction: ltr; font-family: Consolas, "Courier New", monospace; }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lockScreen"></div>
 <div class="container">
   <div class="topbar">
     <h1 id="appTitle">מעקב לקוחות – קליניקה</h1>
     <div class="top-actions">
       <button type="button" id="exitBtn">גיבוי ויציאה</button>
+      <button type="button" class="secondary lock-btn">🔒 נעל</button>
       <button type="button" id="settingsBtn" class="secondary">הגדרות</button>
     </div>
   </div>
   <p class="subtitle" id="appSubtitle"></p>
   <div id="autoBackupBar" class="backup-bar"></div>
+  <div id="syncBar" class="backup-bar hidden" role="status"></div>
 
   <div class="box hidden" id="settingsPanel">
     <h2>הגדרות</h2>
@@ -336,7 +356,7 @@
           <input type="file" id="importFile" accept=".enc,.json" class="hidden">
         </div>
         <p class="status" id="backupStatus"></p>
-        <p><strong>גיבוי אוטומטי</strong>: אחרי כל שינוי נכתב קובץ מוצפן לתיקייה שתבחר (קובץ אחד לכל יום). עובד ב-Chrome.</p>
+        <p><strong>גיבוי אוטומטי</strong>: אחרי כל שינוי נכתב קובץ מוצפן לתיקייה שתבחר (קובץ אחד לכל יום). הקובץ נפתח בסיסמה של האפליקציה או בקוד השחזור. הגיבוי פועל רק כשהאפליקציה פתוחה ולא נעולה. עובד ב-Chrome.</p>
         <div class="backup-row">
           <button type="button" id="autoSetupBtn">הגדר גיבוי אוטומטי</button>
           <button type="button" id="autoStopBtn" class="secondary hidden">הפסק גיבוי אוטומטי</button>
@@ -344,15 +364,20 @@
       </div>
     </details>
 
-    <details class="setting">
+    <details class="setting" id="syncBox">
       <summary>סנכרון ל-Drive</summary>
       <div class="setting-body">
-        <p class="empty">הלקוחות, הביקורים והרשימות מוצפנים במכשיר ורק אז נשלחים לתיקייה "מעקב לקוחות – סנכרון" ב-Drive. ההגדרות לא נשלחות. בשלב זה ההעלאה ידנית, ועוד אין טעינה מ-Drive. דורש אינטרנט.</p>
+        <p class="empty">הלקוחות, הביקורים והרשימות מוצפנים במכשיר ורק אז נשלחים לתיקייה "מעקב לקוחות – סנכרון" ב-Drive. ההגדרות לא נשלחות. הקבצים נפתחים בסיסמה של האפליקציה או בקוד השחזור, ואותה סיסמה משמשת בכל המכשירים.</p>
+        <p class="empty">בפעם הראשונה לוחצים "סנכרן עכשיו". אחר כך, כשהמכשיר מחובר ל-Drive, הסנכרון קורה לבד: בפתיחה, אחרי שינויים ופעם בדקה. שינויים משני מכשירים ממוזגים, ומה שאי אפשר להכריע נשאל. Google מבקש חיבור מחדש בערך פעם בשעה.</p>
+        <label for="deviceName">שם המכשיר הזה (מופיע במיזוגים)</label>
+        <input id="deviceName" maxlength="30">
         <div class="backup-row">
           <button type="button" id="driveBtn" class="secondary">התחבר ל-Drive</button>
-          <button type="button" id="driveUploadBtn">העלה עכשיו ל-Drive</button>
+          <button type="button" id="driveSyncBtn">סנכרן עכשיו</button>
+          <button type="button" id="driveSwitchBtn" class="secondary">החלף חשבון Google</button>
         </div>
         <p class="status" id="driveStatus"></p>
+        <div id="syncHistory"></div>
       </div>
     </details>
 
@@ -488,6 +513,31 @@
       </div>
     </details>
 
+    <details class="setting" id="changesBox">
+      <summary>שינויים אחרונים</summary>
+      <div class="setting-body">
+        <p class="empty">האפליקציה רושמת מתי השתנה כל פרט, כדי שאפשר יהיה למזג בין המכשירים. הרישום מוצפן, ולא נשמר בו הערך הקודם.</p>
+        <p class="empty" id="syncBase"></p>
+        <div id="changesList"></div>
+      </div>
+    </details>
+
+    <details class="setting">
+      <summary>נעילה אוטומטית</summary>
+      <div class="setting-body">
+        <label for="setLock">לנעול אחרי זמן בלי מגע, הקלדה או הכתבה</label>
+        <select id="setLock">
+          <option value="1">דקה</option>
+          <option value="5">5 דקות</option>
+          <option value="10">10 דקות</option>
+          <option value="15">15 דקות</option>
+          <option value="30">30 דקות</option>
+          <option value="60">שעה</option>
+        </select>
+        <p class="empty">לפני הנעילה נשמרת טיוטה מוצפנת של טופס לקוח ושל תיעוד ביקור פתוח, והם נפתחים שוב אחרי הסיסמה. ההגדרה היא למכשיר הזה בלבד.</p>
+      </div>
+    </details>
+
     <details class="setting">
       <summary>פרטיות</summary>
       <div class="setting-body">
@@ -510,6 +560,7 @@
     <div class="box-head">
       <h2 id="formTitle">הוספת לקוח</h2>
       <span id="dirtyBadge" class="tag exists hidden"></span>
+      <button type="button" class="secondary lock-btn">🔒 נעל</button>
       <button type="button" id="closeFormBtn" class="secondary">סגור</button>
     </div>
     <form id="clientForm">
@@ -618,31 +669,620 @@
 <div id="modal" class="modal hidden"><div class="modal-box" id="modalBox"></div></div>
 
 <script>
+  // ================= הצפנה: כלים משותפים =================
+  function toB64(buf) {
+    var bytes = new Uint8Array(buf);
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function fromB64(str) {
+    var s = atob(str);
+    var a = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a;
+  }
+
+  // 250,000 סבבים הוא הערך של קובצי הגיבוי מגרסה 1, ואסור לשנות אותו: בלעדיו הם לא ייפתחו
+  async function deriveKey(password, salt, iterations) {
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")),
+      "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: salt, iterations: iterations || 250000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+
+  async function encryptBackup(obj, password) {
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var key = await deriveKey(password, salt);
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+      new TextEncoder().encode(JSON.stringify(obj)));
+    return JSON.stringify({ format: "client-tracker-backup", version: 1,
+      salt: toB64(salt), iv: toB64(iv), data: toB64(ct) });
+  }
+
+  async function decryptBackup(fileObj, password) {
+    var key = await deriveKey(password, fromB64(fileObj.salt));
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(fileObj.iv) }, key,
+      fromB64(fileObj.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  // ================= הכספת: שמירה מוצפנת במכשיר =================
+  // מפתח נתונים אקראי אחד מצפין את הכול. הוא עצמו שמור רק כשהוא "עטוף" (מוצפן) פעמיים:
+  // פעם בסיסמה ופעם בקוד השחזור. הסיסמה, הקוד והמפתח הגלוי לא נשמרים בשום מקום.
+  var VAULT_ITERATIONS = 600000;
+  var PW_MIN = 10;
+  // כל מה שבגרסאות הקודמות נשמר גלוי ב-localStorage
+  var SECRET_KEYS = ["clients", "draft", "settings", "customTriggers", "customSensations", "customLoads", "customTreatments",
+    "customCaptions", "exercises", "exerciseCats", "exerciseBase", "reminderDay"].map(function (n) { return "clientTracker." + n; });
+
+  var vaultKey = null;      // מפתח הנתונים, רק בזיכרון ורק אחרי הקלדת הסיסמה
+  var vaultInfo = null;     // שתי העטיפות של המפתח ומזהה המפתח. אינן סוד: בלי הסיסמה או הקוד הן לא נפתחות
+  var vaultData = {};       // הנתונים הפתוחים בזיכרון: שם -> טקסט JSON
+  var vaultPending = {};    // שמות שממתינים לכתיבה
+  var vaultFailed = {};     // שמות שכתיבתם נכשלה: בגללם תופיע אזהרה לפני יציאה
+  var vaultWriting = null;  // הכתיבה שרצה עכשיו
+  var vaultQuiet = false;   // בזמן נעילה הכשל מוצג במסך הנעילה ולא בחלון קופץ
+  // הדף כמו שהוא לפני שנפתחו נתונים. הנעילה בונה אותו מחדש מכאן, ולכן היא עובדת גם בלי אינטרנט
+  var vaultPage = window.vaultPage || "";
+
+  function vaultTx(mode, run) {
+    return new Promise(function (resolve, reject) {
+      var open = indexedDB.open("clientTracker.vault", 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore("meta"); open.result.createObjectStore("entries"); };
+      open.onerror = function () { reject(open.error); };
+      open.onsuccess = function () {
+        var db = open.result, out;
+        try {
+          var tx = db.transaction(["meta", "entries"], mode, { durability: "strict" });
+          tx.oncomplete = function () { db.close(); resolve(out && out.result); };
+          tx.onabort = function () { db.close(); reject(tx.error || new Error("abort")); };
+          out = run(tx.objectStore("meta"), tx.objectStore("entries"));
+        } catch (err) { db.close(); reject(err); }
+      };
+    });
+  }
+
+  // שם הרשומה נכלל באימות, כך שאי אפשר להחליף בין רשומות
+  function aad(name) { return new TextEncoder().encode("clientTracker.vault|" + name); }
+
+  async function sealText(key, name, text) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return { iv: iv, data: await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: aad(name) }, key, new TextEncoder().encode(text)) };
+  }
+  async function openSealed(key, name, rec) {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv, additionalData: aad(name) }, key, rec.data));
+  }
+
+  async function wrapDataKey(raw, secret) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var k = await deriveKey(secret, salt, VAULT_ITERATIONS);
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: aad("key") }, k, raw);
+    return { iterations: VAULT_ITERATIONS, salt: toB64(salt), iv: toB64(iv), data: toB64(ct) };
+  }
+  // זורק שגיאה אם הסיסמה או הקוד לא נכונים
+  async function unwrapRaw(w, secret) {
+    var k = await deriveKey(secret, fromB64(w.salt), w.iterations);
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(w.iv), additionalData: aad("key") }, k, fromB64(w.data)));
+  }
+  async function unwrapDataKey(w, secret) { return importDataKey(await unwrapRaw(w, secret)); }
+  function importDataKey(raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]); }
+
+  // קורא ומפענח את כל הרשומות. רשומה פגומה עוצרת הכול, כדי שלא תיפתח אפליקציה ריקה שתדרוס את הנתונים
+  async function readEntries(key) {
+    var all = await vaultTx("readonly", function (meta, entries) {
+      var names = entries.getAllKeys(), recs = entries.getAll();
+      return { get result() { return { names: names.result, recs: recs.result }; } };
+    });
+    var out = {};
+    for (var i = 0; i < all.names.length; i++) out[all.names[i]] = await openSealed(key, all.names[i], all.recs[i]);
+    return out;
+  }
+
+  // שמירה (או מחיקה, כש-text הוא null). הזיכרון מתעדכן מיד, והכתיבה המוצפנת מתבצעת אחריו
+  function vaultPut(name, text) {
+    if (text === null) delete vaultData[name]; else vaultData[name] = text;
+    vaultPending[name] = true;
+    vaultRetry();
+  }
+  function vaultRetry() {
+    Object.keys(vaultFailed).forEach(function (n) { vaultPending[n] = true; }); // מה שנכשל קודם מקבל ניסיון נוסף
+    if (!vaultWriting && Object.keys(vaultPending).length) vaultWriting = vaultFlush();
+  }
+  async function vaultFlush() {
+    var names;
+    await null; // כל השמירות מאותו רגע (למשל נתון וזמן השינוי שלו) נכתבות בפעולה אחת
+    while ((names = Object.keys(vaultPending)).length) {
+      vaultPending = {};
+      try {
+        var recs = await Promise.all(names.map(function (n) { return n in vaultData ? sealText(vaultKey, n, vaultData[n]) : null; }));
+        await vaultTx("readwrite", function (meta, entries) {
+          meta.get("keys").onsuccess = function () {
+            // אם לשונית אחרת החליפה את המפתח, כתיבה במפתח הישן הייתה הופכת את הנתונים לבלתי קריאים
+            if (!this.result || this.result.keyId !== vaultInfo.keyId) { meta.transaction.abort(); return; }
+            names.forEach(function (n, i) { if (recs[i]) entries.put(recs[i], n); else entries.delete(n); });
+          };
+        });
+        names.forEach(function (n) { delete vaultFailed[n]; });
+      } catch (err) {
+        names.forEach(function (n) { vaultFailed[n] = true; });
+        if (!vaultQuiet) alert(err && err.message === "abort"
+          ? "הסיסמה הוחלפה בלשונית אחרת, ולכן השינוי האחרון לא נשמר. העתק אותו, ורענן את הדף."
+          : "לא ניתן לשמור בדפדפן. הנתונים האחרונים לא נשמרו.");
+      }
+    }
+    vaultWriting = null; // באותו רגע שבו התור התרוקן, כדי ששמירה חדשה תמיד תתחיל כתיבה
+  }
+  async function vaultIdle() { while (vaultWriting) await vaultWriting; }
+
+  function newKeyId() { return toB64(crypto.getRandomValues(new Uint8Array(16))); }
+  // לכספת שנוצרה לפני שהיה מזהה מפתח נוסף מזהה עכשיו
+  async function vaultReadInfo() {
+    var out;
+    await vaultTx("readwrite", function (meta) {
+      meta.get("keys").onsuccess = function () {
+        out = this.result;
+        if (out && !out.keyId) { out.keyId = newKeyId(); meta.put(out, "keys"); }
+      };
+    });
+    return out;
+  }
+
+  // עובר למפתח של מכשיר אחר: מצפין מחדש את כל הנתונים ומחליף את שתי העטיפות, בפעולה אחת
+  async function vaultAdopt(info, key) {
+    while (vaultWriting) await vaultWriting;
+    var snap = Object.assign({}, vaultData), names = Object.keys(snap), oldInfo = vaultInfo, oldKey = vaultKey;
+    async function store(i, k) {
+      var recs = await Promise.all(names.map(function (n) { return sealText(k, n, snap[n]); }));
+      await vaultTx("readwrite", function (meta, entries) {
+        meta.put(i, "keys");
+        entries.clear();
+        names.forEach(function (n, j) { entries.put(recs[j], n); });
+      });
+      var back = await readEntries(k);
+      if (Object.keys(back).length !== names.length || names.some(function (n) { return back[n] !== snap[n]; })) throw new Error("verify");
+    }
+    var job = (async function () {
+      try {
+        await store(info, key);
+        vaultInfo = info;
+        vaultKey = key;
+      } catch (err) {
+        await store(oldInfo, oldKey); // חוזרים למצב הקודם
+        throw new Error("adopt");
+      } finally {
+        vaultWriting = null;
+        vaultRetry(); // מה שהשתנה בזמן ההחלפה נכתב עכשיו
+      }
+    })();
+    vaultWriting = job.catch(function () {}); // בינתיים שמירות אחרות מחכות בתור
+    await job;
+  }
+
+  // ================= קובץ גיבוי מגרסה 2: מוצפן במפתח הנתונים, ובתוכו שתי העטיפות =================
+  // שם הסוג שונה מגרסה 1, ולכן גרסה ישנה של האפליקציה מסרבת לפתוח אותו ולא דורסת אותו
+  var BACKUP_V2 = "client-tracker-vault-backup";
+  function isBackupV2(o) {
+    return !!(o && o.format === BACKUP_V2 && o.version === 2 && o.keys && o.keys.keyId && o.keys.password && o.keys.recovery && o.iv && o.data);
+  }
+  async function sealBackup(obj) {
+    var info = vaultInfo, rec = await sealText(vaultKey, "backup", JSON.stringify(obj));
+    return JSON.stringify({ format: BACKUP_V2, version: 2, count: obj.clients.length, updatedAt: new Date().toISOString(),
+      keys: info, iv: toB64(rec.iv), data: toB64(rec.data) });
+  }
+  async function openBackupV2(file, key) {
+    return JSON.parse(await openSealed(key, "backup", { iv: fromB64(file.iv), data: fromB64(file.data) }));
+  }
+  // סיסמה או קוד שחזור, אלה שהיו בתוקף כשהקובץ נוצר. זורק שגיאה אם אף אחד מהם לא מתאים
+  async function backupKeyFrom(file, secret) {
+    try { return await unwrapDataKey(file.keys.password, secret); }
+    catch (err) { return await unwrapDataKey(file.keys.recovery, cleanCode(secret)); }
+  }
+
+  // מוחק מהזיכרון את המפתח, את הנתונים ואת כל מה שמוצג, ומתחיל מחדש ממסך הסיסמה
+  function vaultClose() {
+    vaultKey = null;
+    vaultData = {};
+    var last = setTimeout(function () {}, 0);
+    for (var i = 1; i <= last; i++) clearTimeout(i); // עוצר גם את הפעולות המחזוריות
+    var page = vaultPage;
+    document.open(); // מסיר גם את כל המאזינים של הדף הקודם
+    document.write(page);
+    document.close();
+  }
+
+  // ----- קוד שחזור: 32 תווים אקראיים (160 ביט), בלי אותיות שקל להתבלבל בהן -----
+  var CODE_CHARS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  function newRecoveryCode() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), function (b) { return CODE_CHARS[b & 31]; }).join("");
+  }
+  function cleanCode(text) {
+    return text.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "");
+  }
+  function groupCode(code) { return code.match(/.{4}/g); }
+
+  // ================= מסך הנעילה =================
+  function lockView(title, lines) {
+    var root = document.getElementById("lockScreen");
+    root.innerHTML = "";
+    var box = document.createElement("div");
+    box.className = "box lock-box";
+    root.appendChild(box);
+    function add(tag, text, cls) {
+      var el = document.createElement(tag);
+      if (text) el.textContent = text;
+      if (cls) el.className = cls;
+      box.appendChild(el);
+      return el;
+    }
+    add("h1", title);
+    (lines || []).forEach(function (t) { add("p", t); });
+    var view = {
+      add: add,
+      password: function (label) {
+        var lab = add("label", label), inp = add("input");
+        inp.type = "password";
+        inp.autocomplete = "off";
+        inp.setAttribute("aria-label", lab.textContent);
+        return inp;
+      },
+      showToggle: function (inputs) {
+        var lab = add("label", "", "show-pw"), cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.onchange = function () { inputs.forEach(function (i) { i.type = cb.checked ? "text" : "password"; }); };
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode("הצג את מה שאני מקליד"));
+      },
+      // כפתורים: [טקסט, פעולה, משני?]. בזמן שפעולה רצה הכפתורים כבויים
+      buttons: function (list) {
+        var err = add("div", "", "modal-error"), row = add("div", "", "lock-actions");
+        err.setAttribute("role", "alert");
+        view.error = function (t) { err.textContent = t; };
+        var els = list.map(function (b) {
+          var el = document.createElement("button");
+          el.type = "button";
+          el.textContent = b[0];
+          if (b[2]) el.className = "secondary";
+          el.onclick = async function () {
+            if (el.disabled) return;
+            err.textContent = "";
+            els.forEach(function (x) { x.disabled = true; });
+            try { await b[1](); }
+            catch (e) { err.textContent = "הפעולה נכשלה. שום דבר לא נמחק."; }
+            els.forEach(function (x) { x.disabled = false; });
+          };
+          row.appendChild(el);
+          return el;
+        });
+        box.onkeydown = function (ev) {
+          if (ev.key === "Enter" && ev.target.tagName === "INPUT" && ev.target.type !== "checkbox") { ev.preventDefault(); els[0].click(); }
+        };
+        return els;
+      }
+    };
+    return view;
+  }
+
+  // canCancel: מוסיף כפתור ביטול, שמחזיר null
+  function askNewPassword(title, line, canCancel) {
+    return new Promise(function (resolve) {
+      var v = lockView(title, [line,
+        "בחר סיסמה של " + PW_MIN + " תווים לפחות. כמה מילים אקראיות ברצף הן בחירה טובה."]);
+      var a = v.password("סיסמה"), b = v.password("הקלד שוב את הסיסמה");
+      v.showToggle([a, b]);
+      var list = [["המשך", function () {
+        if (a.value.length < PW_MIN) return v.error("הסיסמה צריכה להיות באורך " + PW_MIN + " תווים לפחות.");
+        if (a.value !== b.value) return v.error("שתי הסיסמאות אינן זהות.");
+        resolve(a.value);
+      }]];
+      if (canCancel) list.push(["ביטול", function () { resolve(null); }, true]);
+      v.buttons(list);
+      a.focus();
+    });
+  }
+
+  // שדה להקלדת קוד שחזור. מחזיר פונקציה שנותנת את הקוד, או "" אחרי שהציגה מה לא תקין
+  function codeField(v, label) {
+    var lab = v.add("label", label), inp = v.add("input", "", "recovery-input");
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.setAttribute("aria-label", lab.textContent);
+    setTimeout(function () { inp.focus(); }, 0);
+    return function () {
+      var typed = cleanCode(inp.value);
+      if (/[א-ת]/.test(inp.value)) v.error("המקלדת בעברית. העבר אותה לאנגלית והקלד שוב.");
+      else if (typed.length !== 32) v.error("הוקלדו " + typed.length + " תווים, ובקוד יש 32.");
+      else return typed;
+      return "";
+    };
+  }
+
+  // note: שורה נוספת, כשהקוד מחליף קוד קודם
+  function confirmRecoveryCode(code, note) {
+    return new Promise(function (resolve) {
+      function show() {
+        var v = lockView("קוד השחזור שלך", [
+          "אם תשכח את הסיסמה, רק הקוד הזה יוכל לפתוח את הנתונים. בלי הסיסמה ובלי הקוד אי אפשר לשחזר אותם.",
+          "כתוב אותו על נייר ושמור במקום בטוח, לא ליד המחשב. הקוד לא יוצג שוב אחרי ההגדרה."].concat(note || []));
+        var box = v.add("div", "", "recovery-code");
+        var g = groupCode(code);
+        [g.slice(0, 4), g.slice(4)].forEach(function (part) {
+          var line = document.createElement("div");
+          line.textContent = part.join("-");
+          box.appendChild(line);
+        });
+        v.add("p", "אין בקוד את האותיות O, I, L ו-U. עיגול הוא תמיד הספרה 0, וקו הוא תמיד הספרה 1.", "empty");
+        v.buttons([["כתבתי, המשך", type]]);
+      }
+      function type() {
+        var v = lockView("בדיקה שהקוד נשמר", ["הקלד את קוד השחזור מהנייר. אפשר עם מקפים או בלי, באותיות גדולות או קטנות."]);
+        var read = codeField(v, "קוד השחזור");
+        v.buttons([["אישור", function () {
+          var typed = read();
+          if (typed === code) return resolve();
+          if (typed) v.error("הקוד לא תואם. בדוק מול הנייר.");
+        }], ["הצג שוב את הקוד", show, true]]);
+      }
+      show();
+    });
+  }
+
+  // ----- נתונים גלויים מגרסאות קודמות -----
+  function readPlain() {
+    var out = {};
+    SECRET_KEYS.forEach(function (k) { var t = localStorage.getItem(k); if (t !== null) out[k] = t; });
+    return out;
+  }
+  function removePlain() { SECRET_KEYS.forEach(function (k) { localStorage.removeItem(k); }); }
+  function parsePlain(plain, name, fallback) {
+    try { return JSON.parse(plain["clientTracker." + name]) || fallback; } catch (err) { return fallback; }
+  }
+  function plainClientCount(plain) { var c = parsePlain(plain, "clients", []); return Array.isArray(c) ? c.length : 0; }
+
+  // מוריד גיבוי מוצפן של הנתונים הגלויים, ומוודא שהקובץ שנשמר באמת נפתח. מחזיר false אם נדחה
+  function savePlainBackup(plain, password, title, lines, allowSkip) {
+    return new Promise(function (resolve) {
+      var data = { exportedAt: new Date().toISOString() };
+      [["clients", []], ["customTriggers", []], ["exercises", []], ["customTreatments", []], ["customCaptions", []],
+       ["customSensations", []], ["customLoads", []], ["exerciseCats", {}]].forEach(function (p) { data[p[0]] = parsePlain(plain, p[0], p[1]); });
+      var d = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
+      var name = "גיבוי-לפני-הצפנה-" + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "-" + two(d.getHours()) + two(d.getMinutes()) + ".enc";
+      var v = lockView(title, lines.concat(["1. הורד את הגיבוי. הוא מוצפן בסיסמה שלך.", "2. בחר את הקובץ שירד (\"" + name + "\"), כדי שאוודא שהוא נפתח."]));
+      var pick = v.add("input", "", "hidden");
+      pick.type = "file";
+      var list = [["1. הורד גיבוי", async function () {
+        var url = URL.createObjectURL(new Blob([await encryptBackup(data, password)], { type: "application/octet-stream" }));
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      }], ["2. בחר את הקובץ לבדיקה", function () { pick.click(); }]];
+      if (allowSkip) list.push(["לא עכשיו", function () { resolve(false); }, true]);
+      v.buttons(list);
+      pick.onchange = async function () {
+        var file = pick.files[0];
+        pick.value = "";
+        if (!file) return;
+        v.error("בודק את הקובץ...");
+        try {
+          var back = await decryptBackup(JSON.parse(await file.text()), password);
+          if (JSON.stringify(back) !== JSON.stringify(data)) throw new Error("different");
+        } catch (err) { v.error("זה לא הגיבוי שירד עכשיו, או שהוא לא נשמר כמו שצריך. הורד שוב ובחר את הקובץ החדש."); return; }
+        resolve(true);
+      };
+    });
+  }
+
+  // ----- הגדרה ראשונה -----
+  async function vaultSetup() {
+    var plain = readPlain(), count = plainClientCount(plain);
+    var password = await askNewPassword("בחירת סיסמה לאפליקציה",
+      "מעכשיו הנתונים במכשיר הזה יישמרו מוצפנים, והאפליקציה תיפתח רק עם סיסמה.");
+    var code = newRecoveryCode();
+    await confirmRecoveryCode(code);
+    if (count) await savePlainBackup(plain, password, "גיבוי לפני ההצפנה",
+      ["במכשיר יש " + count + " לקוחות ששמורים בלי הצפנה. לפני שמצפינים אותם שומרים גיבוי."], false);
+    lockView("מצפין את הנתונים...", ["זה לוקח כמה שניות. אל תסגור את הדף."]);
+
+    // אם לשונית אחרת שינתה את הנתונים בינתיים, הגיבוי כבר לא מעודכן
+    if (JSON.stringify(readPlain()) !== JSON.stringify(plain)) throw new Error("changed");
+    var raw = crypto.getRandomValues(new Uint8Array(32));
+    var key = await importDataKey(raw);
+    var info = { format: "client-tracker-vault", version: 1, keyId: newKeyId(), createdAt: new Date().toISOString(),
+      password: await wrapDataKey(raw, password), recovery: await wrapDataKey(raw, code) };
+    raw.fill(0);
+    var names = Object.keys(plain);
+    var recs = await Promise.all(names.map(function (n) { return sealText(key, n, plain[n]); }));
+    // הכול נכתב בפעולה אחת: או שהכול נשמר, או ששום דבר. add נכשל אם כבר הוגדרה סיסמה בלשונית אחרת
+    try {
+      await vaultTx("readwrite", function (meta, entries) {
+        meta.add(info, "keys");
+        names.forEach(function (n, i) { entries.put(recs[i], n); });
+      });
+    } catch (err) { throw err && err.name === "ConstraintError" ? new Error("exists") : err; }
+
+    // אימות: קוראים בחזרה ופותחים גם בסיסמה וגם בקוד, ורק אז מוחקים את הנתונים הגלויים
+    try {
+      var saved = await vaultTx("readonly", function (meta) { return meta.get("keys"); });
+      var secrets = [saved.password, password, saved.recovery, code];
+      for (var i = 0; i < 4; i += 2) {
+        var k = await unwrapDataKey(secrets[i], secrets[i + 1]);
+        var back = await readEntries(k);
+        if (Object.keys(back).length !== names.length || names.some(function (n) { return back[n] !== plain[n]; })) throw new Error("verify");
+        vaultKey = k;
+        vaultInfo = saved;
+        vaultData = back;
+      }
+    } catch (err) {
+      vaultKey = null;
+      vaultData = {};
+      await vaultTx("readwrite", function (meta, entries) { meta.clear(); entries.clear(); });
+      throw err;
+    }
+    if (JSON.stringify(readPlain()) === JSON.stringify(plain)) removePlain();
+  }
+
+  // ----- סיסמה וקוד חדשים לאותו מפתח נתונים -----
+  // מתי הוחלפו הסיסמה והקוד. כך מכשירים שמשתמשים באותו מפתח יודעים איזו החלפה מאוחרת יותר
+  function changedAt(info) { return Number(info.changedAt) || 0; }
+
+  // מחזיר { password, info } עם שתי עטיפות חדשות שנבדקו, או null אם בוטל. עוד לא שומר כלום
+  async function newSecrets(raw, oldInfo) {
+    var password = await askNewPassword("בחירת סיסמה חדשה", "קוד השחזור נכון, והנתונים שלך נשמרים. הסיסמה והקוד הקודמים יוחלפו רק בסוף התהליך.", true);
+    if (password === null) return null;
+    var code = newRecoveryCode();
+    await confirmRecoveryCode(code, ["זה קוד חדש, והוא מחליף את הקודם. את הנייר הישן שמור רק אם יש לך גיבויים ישנים: כל גיבוי נפתח רק בסיסמה או בקוד שהיו בתוקף כשנוצר."]);
+    lockView("מחליף את הסיסמה...", ["זה לוקח כמה שניות. אל תסגור את הדף."]);
+    var info = Object.assign({}, oldInfo, { changedAt: Math.max(Date.now(), changedAt(oldInfo) + 1),
+      password: await wrapDataKey(raw, password), recovery: await wrapDataKey(raw, code) });
+    var a = await unwrapRaw(info.password, password), b = await unwrapRaw(info.recovery, code);
+    if (toB64(a) !== toB64(raw) || toB64(b) !== toB64(raw)) throw new Error("verify");
+    return { password: password, info: info };
+  }
+
+  // מחליף את העטיפות השמורות, רק אם לשונית אחרת לא החליפה אותן בינתיים
+  function swapInfo(from, to) {
+    return vaultTx("readwrite", function (meta) {
+      meta.get("keys").onsuccess = function () {
+        if (!this.result || this.result.password.data !== from.password.data) meta.transaction.abort();
+        else meta.put(to, "keys");
+      };
+    });
+  }
+
+  // מחזיר את הסיסמה החדשה, או null אם המשתמש חזר למסך הסיסמה
+  function vaultRecover() {
+    return new Promise(function (resolve, reject) {
+      var v = lockView("שכחתי סיסמה", ["הקלד את קוד השחזור מהנייר. אחר כך תבחר סיסמה חדשה ותקבל קוד שחזור חדש. הנתונים לא נמחקים."]);
+      var read = codeField(v, "קוד השחזור");
+      v.buttons([["המשך", async function () {
+        var code = read();
+        if (!code) return;
+        v.error("בודק...");
+        var raw, key, data, info = await vaultReadInfo();
+        try { raw = await unwrapRaw(info.recovery, code); }
+        catch (err) { v.error("הקוד לא נכון. בדוק מול הנייר. אם החלפת סיסמה, צריך את הקוד האחרון שקיבלת."); return; }
+        try { key = await importDataKey(raw); data = await readEntries(key); } catch (err) { reject(new Error("damaged")); return; }
+        try {
+          var made = await newSecrets(raw, info);
+          raw.fill(0);
+          if (!made) { resolve(null); return; }
+          await swapInfo(info, made.info);
+          var saved = await vaultTx("readonly", function (meta) { return meta.get("keys"); });
+          if (JSON.stringify(saved) !== JSON.stringify(made.info)) throw new Error("verify");
+          vaultKey = key;
+          vaultInfo = made.info;
+          vaultData = data;
+          localStorage.setItem("clientTracker.backupDirty", String(Date.now())); // הגיבוי בתיקייה ייכתב מחדש עם הסיסמה החדשה
+          resolve(made.password);
+        } catch (err) { reject(new Error("recover")); }
+      }], ["חזרה", function () { resolve(null); }, true]]);
+    });
+  }
+
+  // ----- פתיחה רגילה -----
+  // מחזיר את הסיסמה, או null אם נבחר "שכחתי סיסמה"
+  function vaultUnlock() {
+    return new Promise(function (resolve, reject) {
+      var v = lockView("מעקב לקוחות – קליניקה", ["האפליקציה נעולה. הקלד את הסיסמה."]);
+      var inp = v.password("סיסמה");
+      v.showToggle([inp]);
+      v.buttons([["פתח", async function () {
+        if (!inp.value) return v.error("יש להקליד סיסמה.");
+        v.error("בודק...");
+        var key, info = await vaultReadInfo(); // נקרא עכשיו, כי ייתכן שלשונית אחרת החליפה סיסמה בינתיים
+        try { key = await unwrapDataKey(info.password, inp.value); }
+        catch (err) { v.error("הסיסמה שגויה. בדוק את שפת המקלדת ואת Caps Lock."); inp.select(); return; }
+        try { vaultData = await readEntries(key); } catch (err) { reject(new Error("damaged")); return; }
+        vaultKey = key;
+        vaultInfo = info;
+        resolve(inp.value);
+      }], ["שכחתי סיסמה", function () { resolve(null); }, true]]);
+      inp.focus();
+    });
+  }
+
+  // נתונים גלויים שנשארו (הגדרה שנקטעה, או גרסה ישנה שנפתחה באותה כתובת)
+  async function handleLeftovers(password) {
+    var plain = readPlain();
+    if (!Object.keys(plain).length) return;
+    var clientsKey = "clientTracker.clients", count = plainClientCount(plain);
+    if (count && plain[clientsKey] !== vaultData[clientsKey]) {
+      var saved = await savePlainBackup(plain, password, "נמצאו נתונים לא מוצפנים",
+        ["בדפדפן יש " + count + " לקוחות גלויים, כנראה מגרסה ישנה של האפליקציה. הם שונים מהנתונים המוצפנים שלך.",
+         "אפשר לשמור אותם כגיבוי מוצפן ואז הם יימחקו מכאן. אחר כך אפשר להוסיף אותם ב\"ייבוא גיבוי\"."], true);
+      if (!saved || JSON.stringify(readPlain()) !== JSON.stringify(plain)) return;
+    }
+    removePlain();
+  }
+
+  async function vaultBoot(start) {
+    if (!vaultPage) vaultPage = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    try {
+      if (!window.crypto || !crypto.subtle || !window.indexedDB) throw new Error("unsupported");
+      var info = await vaultTx("readonly", function (meta) { return meta.get("keys"); });
+      if (info) {
+        var password = null;
+        while (password === null) {
+          password = await vaultUnlock();
+          if (password === null) password = await vaultRecover();
+        }
+        await handleLeftovers(password);
+      }
+      else await vaultSetup();
+    } catch (err) {
+      var m = err && err.message;
+      var v = lockView("האפליקציה לא נפתחה", [
+        m === "unsupported" ? "הדפדפן הזה לא תומך בהצפנה. פתח את האפליקציה ב-Chrome מעודכן."
+        : m === "damaged" ? "הסיסמה נכונה, אבל חלק מהנתונים השמורים לא נקראים. שום דבר לא נמחק ולא נדרס. אל תמחק את נתוני הדפדפן."
+        : m === "recover" ? "החלפת הסיסמה לא הושלמה. הנתונים לא נמחקו. נסה להיכנס עם הסיסמה והקוד הקודמים, ואם הם לא מתאימים, עם החדשים."
+        : m === "changed" ? "הנתונים השתנו בלשונית אחרת. סגור את שאר הלשוניות של האפליקציה ונסה שוב. שום דבר לא נמחק."
+        : m === "exists" ? "כבר הוגדרה סיסמה בלשונית אחרת. נסה שוב, והקלד את הסיסמה ההיא."
+        : "הדפדפן לא הצליח לקרוא או לשמור נתונים. שום דבר לא נמחק. אם זה חלון פרטי, פתח את האפליקציה בחלון רגיל."]);
+      v.buttons([["נסה שוב", function () { location.reload(); }]]);
+      return;
+    }
+    // מבקשים מהדפדפן לא לפנות את הנתונים כשחסר מקום
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    document.getElementById("lockScreen").innerHTML = "";
+    document.body.classList.remove("locked");
+    start();
+  }
+</script>
+
+<script>
+// כל האפליקציה רצה רק אחרי שהנתונים נפתחו בסיסמה (ראה vaultBoot בסוף הקובץ)
+function startApp() {
   var CLIENTS_KEY = "clientTracker.clients";
   var DRAFT_KEY = "clientTracker.draft";
+  var EDIT_DRAFT_KEY = "clientTracker.editDraft"; // עריכת לקוח שעוד לא נשמרה
+  var LOG_DRAFT_KEY = "clientTracker.logDraft";   // תיעוד ביקור שעוד לא נשמר
+  var TRACK_KEY = "clientTracker.changes";        // מתי השתנה כל שדה, ומה נמחק
+  var BASE_KEY = "clientTracker.syncBase";        // עותק של הגרסה האחרונה שסונכרנה, ומזהה הגרסה
+  var closed = false; // אחרי נעילה: פעולה ישנה שעוד רצה ברקע לא תכתוב כלום
 
   function loadJSON(key, fallback) {
     try {
-      var raw = localStorage.getItem(key);
+      var raw = vaultData[key];
       return raw ? JSON.parse(raw) : fallback;
     } catch (err) {
       return fallback;
     }
   }
 
-  var failedKeys = {}; // מפתחות ששמירתם נכשלה: בגללם תופיע אזהרה לפני יציאה
+  function dropJSON(key) { if (!closed && key in vaultData) vaultPut(key, null); }
   function saveJSON(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      delete failedKeys[key];
-      // כל שינוי בנתונים (לא טיוטה) מסומן כממתין לגיבוי
-      if (key !== DRAFT_KEY) {
-        localStorage.setItem("clientTracker.backupDirty", String(Date.now()));
-        scheduleAutoBackup();
-      }
-    } catch (err) {
-      failedKeys[key] = true;
-      alert("לא ניתן לשמור בדפדפן. הנתונים האחרונים לא נשמרו.");
+    if (closed) return;
+    vaultPut(key, JSON.stringify(value));
+    // כל שינוי בנתונים (לא טיוטה או רישום פנימי) נרשם במעקב, ומסומן כממתין לגיבוי
+    if ([DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY].indexOf(key) < 0) {
+      trackChange(key);
+      try { localStorage.setItem("clientTracker.backupDirty", String(Date.now())); } catch (err) {}
+      scheduleAutoBackup();
+      scheduleSync();
     }
   }
 
@@ -1727,6 +2367,7 @@
     for (var j = 1; j <= COMPLAINT_MAX; j++) renderSensations(j);
     renderSensationAdmin();
     saveDraft();
+    markEditDirty();
   }
 
   function addCustomTrigger(i) {
@@ -1744,6 +2385,7 @@
     for (var j = 1; j <= COMPLAINT_MAX; j++) renderTriggers(j);
     renderTriggerAdmin();
     saveDraft();
+    markEditDirty();
   }
 
   function buildComplaintForm() {
@@ -1850,7 +2492,7 @@
     updateAddComplaintBtn();
   }
 
-  // כל תלונה מוחזרת עם המיקום המקורי שלה בלקוח (orig), כשעורכים לקוח קיים
+  // כל תלונה מוחזרת עם המזהה הקבוע שלה (orig), כשעורכים לקוח קיים
   function collectComplaintsWithOrig() {
     var list = [];
     for (var i = 1; i <= COMPLAINT_MAX; i++) {
@@ -1860,7 +2502,7 @@
       var start = cEl(i, "start").value.trim();
       var ob = document.getElementById("cblock" + i).dataset.orig;
       list.push({
-        orig: (ob === undefined || ob === "") ? undefined : Number(ob),
+        orig: ob || undefined,
         obj: {
           text: text,
           type: type,
@@ -1949,7 +2591,7 @@
       var start = gEl(i, "start").value.trim();
       var ob = document.getElementById("gblock" + i).dataset.orig;
       list.push({
-        orig: (ob === undefined || ob === "") ? undefined : Number(ob),
+        orig: ob || undefined,
         obj: {
           text: text,
           type: gEl(i, "kind").value,
@@ -2198,6 +2840,7 @@
     c.visits = [];
     c.complaints = collectComplaints();
     c.goals = collectGoals();
+    c.complaints.concat(c.goals).forEach(function (x) { x.id = uid(); });
     clients.push(c);
     saveJSON(CLIENTS_KEY, clients);
     e.target.reset();
@@ -2207,7 +2850,7 @@
     resetGoalForm();
     applyClientType();
     showSection(0, false);
-    try { localStorage.removeItem(DRAFT_KEY); } catch (err) {}
+    dropJSON(DRAFT_KEY);
     updateDraftBadge();
     closeForm();
     render();
@@ -2276,9 +2919,10 @@
     if (!editingClient) return;
     editDirty = true;
     updateDirtyBadge();
+    saveEditDraft();
   }
   function hasUnsaved() {
-    if (Object.keys(failedKeys).length > 0) return true;
+    if (Object.keys(vaultFailed).length > 0) return true;
     if (editingClient && editDirty) return true;
     if (visitLogOpen && visitLogDirty) return true;
     if (!editingClient && draftHasContent()) return true;
@@ -2296,7 +2940,7 @@
   }
   window.addEventListener("beforeunload", function (e) {
     if (exiting) return;
-    if (!hasUnsaved() && !backupPending()) return;
+    if (!hasUnsaved() && !backupPending() && !vaultWriting && !(syncReady && syncOn() && syncDirty())) return;
     e.preventDefault();
     e.returnValue = "";
     return "";
@@ -2308,6 +2952,7 @@
   var draftIds = ["fullName", "firstVisit", "birthYear", "birthMonth", "birthDay", "age",
                   "phone", "email", "address", "reason", "referredBy", "conditions", "medications",
                   "priorInjuries", "surgeries", "traumas", "healed", "limits", "clientType"];
+  var personalIds = draftIds.slice(); // בלי שדות התלונות והמטרות
   for (var ci = 1; ci <= COMPLAINT_MAX; ci++) {
     complaintParts.forEach(function (part) { draftIds.push("c" + ci + part); });
   }
@@ -2316,7 +2961,7 @@
   }
 
   function saveDraft() {
-    if (editingClient) return; // עריכת לקוח קיים לא נשמרת כטיוטה
+    if (editingClient) return; // לעריכת לקוח קיים יש טיוטה נפרדת (saveEditDraft)
     var draft = {};
     draftIds.forEach(function (id) {
       draft[id] = document.getElementById(id).value;
@@ -2396,13 +3041,20 @@
     if (d.worst) cEl(i, "worst").value = d.worst;
     onComplaintType(i, false);
   }
-  function removeComplaintBlock(i) {
+  function complaintBlocks() {
     var datas = [];
     for (var j = 1; j <= COMPLAINT_MAX; j++) {
       if (!document.getElementById("cblock" + j).classList.contains("hidden")) datas.push(complaintBlockData(j));
     }
+    return datas;
+  }
+  function removeComplaintBlock(i) {
+    var datas = complaintBlocks();
     datas.splice(i - 1, 1);
+    writeComplaintBlocks(datas);
     markEditDirty();
+  }
+  function writeComplaintBlocks(datas) {
     for (var k = 1; k <= COMPLAINT_MAX; k++) {
       var blk = document.getElementById("cblock" + k);
       if (k <= datas.length) { writeComplaintBlock(k, datas[k - 1]); blk.classList.remove("hidden"); }
@@ -2430,13 +3082,20 @@
       el.value = d[p] === undefined || d[p] === null ? "" : d[p];
     });
   }
-  function removeGoalBlock(i) {
+  function goalBlocks() {
     var datas = [];
     for (var j = 1; j <= GOAL_MAX; j++) {
       if (!document.getElementById("gblock" + j).classList.contains("hidden")) datas.push(goalBlockData(j));
     }
+    return datas;
+  }
+  function removeGoalBlock(i) {
+    var datas = goalBlocks();
     datas.splice(i - 1, 1);
+    writeGoalBlocks(datas);
     markEditDirty();
+  }
+  function writeGoalBlocks(datas) {
     for (var k = 1; k <= GOAL_MAX; k++) {
       var blk = document.getElementById("gblock" + k);
       if (k <= datas.length) { writeGoalBlock(k, datas[k - 1]); blk.classList.remove("hidden"); }
@@ -2473,13 +3132,13 @@
       document.getElementById("cblock" + i).classList.remove("hidden");
       writeComplaintBlock(i, { text: cl.text, type: cl.type, area: cl.area, durNum: cl.durNum, durUnit: cl.durUnit,
         event: cl.event, diag: cl.diag, sens: JSON.stringify(cl.sensations || []), trig: JSON.stringify(cl.triggers || []), worst: cl.worst, timing: cl.timing,
-        start: cl.start, goal: cl.goal, manual: "1", orig: String(idx) });
+        start: cl.start, goal: cl.goal, manual: "1", orig: cl.id });
     });
     updateAddComplaintBtn();
     (c.goals || []).slice(0, GOAL_MAX).forEach(function (g, idx) {
       var i = idx + 1;
       document.getElementById("gblock" + i).classList.remove("hidden");
-      writeGoalBlock(i, { text: g.text, kind: g.type, unit: g.unit, start: g.start, goal: g.goal, orig: String(idx) });
+      writeGoalBlock(i, { text: g.text, kind: g.type, unit: g.unit, start: g.start, goal: g.goal, orig: g.id });
     });
     updateAddGoalBtn();
     applyClientType();
@@ -2495,8 +3154,36 @@
     formBox.scrollTop = 0;
   }
 
+  // ----- טיוטה של עריכת לקוח: נשמרת מוצפנת בכל שינוי, ונמחקת בשמירה או בביטול -----
+  function saveEditDraft() {
+    var values = {};
+    personalIds.forEach(function (id) { values[id] = document.getElementById(id).value; });
+    saveJSON(EDIT_DRAFT_KEY, { clientId: editingClient.id, savedAt: Date.now(), section: currentSection(),
+      values: values, complaints: complaintBlocks(), goals: goalBlocks() });
+  }
+  function resumeEdit(c, d) {
+    startEdit(c);
+    personalIds.forEach(function (id) {
+      if (id !== "birthDay" && d.values[id] !== undefined) document.getElementById(id).value = d.values[id];
+    });
+    buildDayList();
+    daySel.value = d.values.birthDay || "";
+    birthHidden.value = yearSel.value && monthSel.value && daySel.value ?
+      yearSel.value + "-" + pad(Number(monthSel.value)) + "-" + pad(Number(daySel.value)) : "";
+    // בטיוטה מהגרסה הקודמת נשמר המיקום (0, 1, 2) במקום המזהה
+    d.complaints.forEach(function (x) { if (/^\d$/.test(x.orig)) x.orig = "c" + x.orig; });
+    d.goals.forEach(function (x) { if (/^\d$/.test(x.orig)) x.orig = "g" + x.orig; });
+    writeComplaintBlocks(d.complaints);
+    writeGoalBlocks(d.goals);
+    applyClientType();
+    showSection(d.section, false);
+    editDirty = true;
+    updateDirtyBadge();
+  }
+
   // ביטול עריכה: הטופס חוזר לטיוטה של לקוח חדש (אם הייתה)
   function cancelEdit(quiet) {
+    dropJSON(EDIT_DRAFT_KEY);
     editingClient = null;
     editDirty = false;
     formEl.classList.remove("editing");
@@ -2526,11 +3213,11 @@
     var oldC = c.complaints || [], oldG = c.goals || [];
     // תלונות ומטרות שהוסרו: מוחקים גם את הערכים שתועדו עבורן, אחרי אישור
     var removed = [];
-    oldC.forEach(function (cl, i) {
-      if (!newC.some(function (x) { return x.orig === i; })) removed.push({ key: "c" + i, text: cl.text });
-    });
-    oldG.forEach(function (g, i) {
-      if (!newG.some(function (x) { return x.orig === i; })) removed.push({ key: "g" + i, text: g.text });
+    var moreC = oldC.slice(COMPLAINT_MAX), moreG = oldG.slice(GOAL_MAX); // אחרי מיזוג ייתכנו יותר ממה שיש מקום בטופס
+    [[oldC.slice(0, COMPLAINT_MAX), newC], [oldG.slice(0, GOAL_MAX), newG]].forEach(function (p) {
+      p[0].forEach(function (o) {
+        if (!p[1].some(function (x) { return x.orig === o.id; })) removed.push({ key: o.id, text: o.text });
+      });
     });
     var withLogs = removed.filter(function (r) {
       return (c.visits || []).some(function (v) { return v.log && v.log.values && v.log.values[r.key]; });
@@ -2550,22 +3237,16 @@
     // תלונות ומטרות: נשמר המצב הנוכחי אם כבר עודכן, ואחרת הוא נקבע לפי נקודת ההתחלה החדשה
     function merge(list, old) {
       return list.map(function (x) {
-        var o = x.orig !== undefined ? old[x.orig] : null;
+        var o = old.filter(function (y) { return y.id === x.orig; })[0];
+        x.obj.id = o ? o.id : uid();
         if (o) x.obj.current = (o.current === undefined || o.current === "" || o.current === o.start) ? x.obj.start : o.current;
         return x.obj;
       });
     }
-    c.complaints = merge(newC, oldC);
-    c.goals = merge(newG, oldG);
-    // התיעוד בביקורים מתעדכן לפי המיקום החדש של כל תלונה
-    var keyMap = {};
-    newC.forEach(function (x, k) { if (x.orig !== undefined) keyMap["c" + x.orig] = "c" + k; });
-    newG.forEach(function (x, k) { if (x.orig !== undefined) keyMap["g" + x.orig] = "g" + k; });
+    c.complaints = merge(newC, oldC).concat(moreC);
+    c.goals = merge(newG, oldG).concat(moreG);
     (c.visits || []).forEach(function (v) {
-      if (!v.log || !v.log.values) return;
-      var nv = {};
-      Object.keys(v.log.values).forEach(function (k) { if (keyMap[k]) nv[keyMap[k]] = v.log.values[k]; });
-      v.log.values = nv;
+      if (v.log && v.log.values) removed.forEach(function (r) { delete v.log.values[r.key]; });
     });
     syncCurrentFromLogs(c);
     saveClients();
@@ -2587,44 +3268,6 @@
 
   function openModal() { modalEl.classList.remove("hidden"); }
   function closeModal() { modalEl.classList.add("hidden"); modalBox.innerHTML = ""; }
-
-  function toB64(buf) {
-    var bytes = new Uint8Array(buf);
-    var s = "";
-    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return btoa(s);
-  }
-  function fromB64(str) {
-    var s = atob(str);
-    var a = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
-    return a;
-  }
-
-  async function deriveKey(password, salt) {
-    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.normalize("NFKC")),
-      "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: salt, iterations: 250000, hash: "SHA-256" },
-      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  }
-
-  async function encryptBackup(obj, password) {
-    var salt = crypto.getRandomValues(new Uint8Array(16));
-    var iv = crypto.getRandomValues(new Uint8Array(12));
-    var key = await deriveKey(password, salt);
-    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
-      new TextEncoder().encode(JSON.stringify(obj)));
-    return JSON.stringify({ format: "client-tracker-backup", version: 1,
-      salt: toB64(salt), iv: toB64(iv), data: toB64(ct) });
-  }
-
-  async function decryptBackup(fileObj, password) {
-    var key = await deriveKey(password, fromB64(fileObj.salt));
-    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(fileObj.iv) }, key,
-      fromB64(fileObj.data));
-    return JSON.parse(new TextDecoder().decode(plain));
-  }
 
   // חלון הזנת סיסמה. מחזיר סיסמה, או null אם בוטל
   function askPassword(title, note, needConfirm) {
@@ -2715,6 +3358,37 @@
     }
   };
 
+  // מוסיף לרשימות שבמכשיר את מה שחסר מהקובץ (בייבוא ובסנכרון)
+  function mergeLists(data) {
+    var addedTriggers = false;
+    (Array.isArray(data.customTriggers) ? data.customTriggers : []).forEach(function (t) {
+      if (typeof t === "string" && t && allTriggers().indexOf(t) < 0) { customTriggers.push(t); addedTriggers = true; }
+    });
+    if (addedTriggers) {
+      saveJSON(TRIGGERS_KEY, customTriggers);
+      for (var j = 1; j <= COMPLAINT_MAX; j++) renderTriggers(j);
+      renderTriggerAdmin();
+    }
+    var addedLists = false;
+    (Array.isArray(data.customLoads) ? data.customLoads : []).forEach(function (t) {
+      if (typeof t === "string" && t && allLoads().indexOf(t) < 0) { customLoads.push(t); saveJSON(LOADS_KEY, customLoads); renderLoadAdmin(); }
+    });
+    var importedCats = (data.exerciseCats && typeof data.exerciseCats === "object") ? data.exerciseCats : {};
+    (Array.isArray(data.exercises) ? data.exercises : []).forEach(function (t) {
+      if (typeof t === "string" && addExerciseToList(t, typeof importedCats[t] === "string" ? importedCats[t] : undefined)) addedLists = true;
+    });
+    (Array.isArray(data.customTreatments) ? data.customTreatments : []).forEach(function (t) {
+      if (typeof t === "string" && t && customTreatments.indexOf(t) < 0) { customTreatments.push(t); addedLists = true; }
+    });
+    (Array.isArray(data.customCaptions) ? data.customCaptions : []).forEach(function (t) {
+      if (typeof t === "string" && t && customCaptions.indexOf(t) < 0) { customCaptions.push(t); addedLists = true; }
+    });
+    (Array.isArray(data.customSensations) ? data.customSensations : []).forEach(function (t) {
+      if (typeof t === "string" && t && allSensations().indexOf(t) < 0) { customSensations.push(t); saveJSON(SENS_KEY, customSensations); refreshSensationBlocks(); }
+    });
+    if (addedLists) { saveJSON(TREAT_KEY, customTreatments); saveJSON(CAPTIONS_KEY, customCaptions); renderExerciseAdmin(); }
+  }
+
   document.getElementById("importBtn").onclick = function () {
     document.getElementById("importFile").click();
   };
@@ -2785,19 +3459,26 @@
     var fileObj;
     try {
       fileObj = JSON.parse(await file.text());
-      if (fileObj.format !== "client-tracker-backup" || !fileObj.data) throw new Error("bad");
+      if (!isBackupV2(fileObj) && (fileObj.format !== "client-tracker-backup" || !fileObj.data)) throw new Error("bad");
     } catch (err) {
       setStatus("זה לא קובץ גיבוי תקין. שום דבר לא השתנה.", true);
       return;
     }
-    var pw = await askPassword("ייבוא גיבוי", "הקלד את הסיסמה שבחרת בעת הייצוא.", false);
-    if (pw === null) { setStatus("הייבוא בוטל.", false); return; }
-    var data;
-    try {
-      data = await decryptBackup(fileObj, pw);
-    } catch (err) {
-      setStatus("הסיסמה שגויה או שהקובץ פגום. שום דבר לא השתנה.", true);
-      return;
+    var data = null, v2 = isBackupV2(fileObj);
+    // גיבוי שנוצר במפתח של המכשיר הזה נפתח בלי לשאול: האפליקציה כבר פתוחה בסיסמה
+    if (v2) { try { data = await openBackupV2(fileObj, vaultKey); } catch (err) {} }
+    if (!data) {
+      var pw = await askPassword("ייבוא גיבוי", v2
+        ? "הקלד את סיסמת האפליקציה או את קוד השחזור, אלה שהיו בתוקף כשהגיבוי נוצר."
+        : "הקלד את הסיסמה שבחרת לגיבוי הזה.", false);
+      if (pw === null) { setStatus("הייבוא בוטל.", false); return; }
+      try {
+        setStatus("פותח את הגיבוי...", false);
+        data = v2 ? await openBackupV2(fileObj, await backupKeyFrom(fileObj, pw)) : await decryptBackup(fileObj, pw);
+      } catch (err) {
+        setStatus((v2 ? "הסיסמה או הקוד שגויים" : "הסיסמה שגויה") + " או שהקובץ פגום. שום דבר לא השתנה.", true);
+        return;
+      }
     }
     var incoming = (data && Array.isArray(data.clients) ? data.clients : []).filter(function (c) {
       return c && typeof c.fullName === "string";
@@ -2805,7 +3486,7 @@
     if (incoming.length === 0) { setStatus("בקובץ אין לקוחות. שום דבר לא השתנה.", true); return; }
     // תיקון נתונים פגומים בקובץ, כדי שלא יקריסו את האפליקציה
     var repairedCount = 0;
-    incoming.forEach(function (c) { repairedCount += sanitizeClient(c); });
+    incoming.forEach(function (c) { repairedCount += sanitizeClient(c); ensureItemIds(c); });
 
     var wasEmpty = clients.length === 0;
     var chosen = incoming;
@@ -2820,33 +3501,7 @@
     });
     saveJSON(CLIENTS_KEY, clients);
 
-    var addedTriggers = false;
-    (Array.isArray(data.customTriggers) ? data.customTriggers : []).forEach(function (t) {
-      if (typeof t === "string" && t && allTriggers().indexOf(t) < 0) { customTriggers.push(t); addedTriggers = true; }
-    });
-    if (addedTriggers) {
-      saveJSON(TRIGGERS_KEY, customTriggers);
-      for (var j = 1; j <= COMPLAINT_MAX; j++) renderTriggers(j);
-      renderTriggerAdmin();
-    }
-    var addedLists = false;
-    (Array.isArray(data.customLoads) ? data.customLoads : []).forEach(function (t) {
-      if (typeof t === "string" && t && allLoads().indexOf(t) < 0) { customLoads.push(t); saveJSON(LOADS_KEY, customLoads); renderLoadAdmin(); }
-    });
-    var importedCats = (data.exerciseCats && typeof data.exerciseCats === "object") ? data.exerciseCats : {};
-    (Array.isArray(data.exercises) ? data.exercises : []).forEach(function (t) {
-      if (typeof t === "string" && addExerciseToList(t, typeof importedCats[t] === "string" ? importedCats[t] : undefined)) addedLists = true;
-    });
-    (Array.isArray(data.customTreatments) ? data.customTreatments : []).forEach(function (t) {
-      if (typeof t === "string" && t && customTreatments.indexOf(t) < 0) { customTreatments.push(t); addedLists = true; }
-    });
-    (Array.isArray(data.customCaptions) ? data.customCaptions : []).forEach(function (t) {
-      if (typeof t === "string" && t && customCaptions.indexOf(t) < 0) { customCaptions.push(t); addedLists = true; }
-    });
-    (Array.isArray(data.customSensations) ? data.customSensations : []).forEach(function (t) {
-      if (typeof t === "string" && t && allSensations().indexOf(t) < 0) { customSensations.push(t); saveJSON(SENS_KEY, customSensations); refreshSensationBlocks(); }
-    });
-    if (addedLists) { saveJSON(TREAT_KEY, customTreatments); saveJSON(CAPTIONS_KEY, customCaptions); renderExerciseAdmin(); }
+    mergeLists(data);
     render();
     var skipped = incoming.length - chosen.length;
     setStatus("יובאו " + chosen.length + " לקוחות" + (skipped ? ", דולגו " + skipped : "") +
@@ -2855,15 +3510,15 @@
   };
 
   // ================= גיבוי אוטומטי לתיקייה =================
-  var autoCfg = null;       // { dir: התיקייה שנבחרה, key: מפתח הצפנה, salt }. הסיסמה עצמה לא נשמרת
+  var autoCfg = null;       // { dir: התיקייה שנבחרה }. ההצפנה היא במפתח הכספת, שקיים רק כשהאפליקציה פתוחה
   var autoTimer = null, autoRunning = false, autoProblem = "";
   var DIRTY_KEY = "clientTracker.backupDirty", LAST_KEY = "clientTracker.lastBackup";
 
   function backupData() {
-    return { clients: clients, customTriggers: customTriggers, exercises: exerciseList, customTreatments: customTreatments, customCaptions: customCaptions, customSensations: customSensations, customLoads: customLoads, exerciseCats: exerciseCats, exportedAt: new Date().toISOString() };
+    return { clients: clients, customTriggers: customTriggers, exercises: exerciseList, customTreatments: customTreatments, customCaptions: customCaptions, customSensations: customSensations, customLoads: customLoads, exerciseCats: exerciseCats, changes: track, conflicts: conflicts, exportedAt: new Date().toISOString() };
   }
 
-  // התיקייה והמפתח נשמרים במאגר הפנימי של הדפדפן (IndexedDB)
+  // במאגר הפנימי של הדפדפן (IndexedDB) נשמרת רק הבחירה של התיקייה, בלי שום מפתח
   function autoStore(mode, run) {
     return new Promise(function (resolve, reject) {
       var open = indexedDB.open("clientTracker.autoBackup", 1);
@@ -2879,13 +3534,14 @@
     });
   }
 
+  function backupName() { return "גיבוי-כספת-" + todayStamp() + ".enc"; }
   function backupPending() { return !!autoCfg && clients.length > 0 && !!localStorage.getItem(DIRTY_KEY); }
 
   function drawBackupBar() {
     var bar = document.getElementById("autoBackupBar");
     bar.innerHTML = "";
     document.getElementById("autoStopBtn").classList.toggle("hidden", !autoCfg);
-    document.getElementById("autoSetupBtn").textContent = autoCfg ? "החלף תיקייה או סיסמה" : "הגדר גיבוי אוטומטי";
+    document.getElementById("autoSetupBtn").textContent = autoCfg ? "החלף תיקייה" : "הגדר גיבוי אוטומטי";
     var last = Number(localStorage.getItem(LAST_KEY));
     var lastText = last ? "גובה לאחרונה ב-" + new Date(last).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "עוד לא נוצר גיבוי";
     var bad = !!autoProblem;
@@ -2909,7 +3565,7 @@
   }
 
   function scheduleAutoBackup() {
-    if (!autoCfg) return;
+    if (!autoCfg || closed) return;
     clearTimeout(autoTimer);
     autoTimer = setTimeout(runAutoBackup, 3000);
     drawBackupBar();
@@ -2920,10 +3576,11 @@
     var out = await file.createWritable();
     await out.write(text);
     await out.close();
+    if ((await (await file.getFile()).text()) !== text) throw new Error("mismatch");
   }
 
   async function runAutoBackup() {
-    if (!autoCfg) return;
+    if (!autoCfg || closed) return;
     if (autoRunning) { scheduleAutoBackup(); return; }
     clearTimeout(autoTimer);
     // רשימה ריקה לא דורסת גיבוי קיים
@@ -2937,10 +3594,8 @@
       }
       var mark = localStorage.getItem(DIRTY_KEY);
       var count = clients.length;
-      var iv = crypto.getRandomValues(new Uint8Array(12));
-      var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, cfg.key, new TextEncoder().encode(JSON.stringify(backupData())));
-      var text = JSON.stringify({ format: "client-tracker-backup", version: 1, count: count, salt: toB64(cfg.salt), iv: toB64(iv), data: toB64(ct) });
-      var name = "גיבוי-לקוחות-" + todayStamp() + ".enc";
+      var text = await sealBackup(backupData());
+      var name = backupName(); // שם אחר מהגרסה הקודמת, כדי שגיבויים ישנים לא יידרסו
       // אם בקובץ של היום יש יותר לקוחות ממה שיש עכשיו, שומרים אותו בצד לפני שדורסים
       var old = null;
       try { old = await (await (await cfg.dir.getFileHandle(name)).getFile()).text(); } catch (err) { if (err.name !== "NotFoundError") throw err; }
@@ -2969,19 +3624,15 @@
     var dir;
     try { dir = await window.showDirectoryPicker({ mode: "readwrite" }); }
     catch (err) { setStatus("לא נבחרה תיקייה. שום דבר לא השתנה.", false); return; }
-    var pw = await askPassword("סיסמה לגיבוי האוטומטי",
-      "בחר סיסמה (10 תווים לפחות). כתוב אותה ושמור מחוץ למחשב: בלעדיה אי אפשר לפתוח את הגיבויים.", true);
-    if (pw === null) { setStatus("ההגדרה בוטלה. שום דבר לא השתנה.", false); return; }
     try {
-      var salt = crypto.getRandomValues(new Uint8Array(16));
-      var cfg = { dir: dir, key: await deriveKey(pw, salt), salt: salt };
+      var cfg = { dir: dir };
       await autoStore("readwrite", function (s) { return s.put(cfg, "main"); });
       autoCfg = cfg;
       autoProblem = "";
       localStorage.setItem(DIRTY_KEY, String(Date.now()));
       localStorage.removeItem(LAST_KEY);
       await runAutoBackup();
-      setStatus(autoProblem ? "ההגדרה נשמרה, אבל הגיבוי נכשל." : "הגיבוי האוטומטי הוגדר.", !!autoProblem);
+      setStatus(autoProblem ? "ההגדרה נשמרה, אבל הגיבוי נכשל." : "הגיבוי האוטומטי הוגדר. הקבצים נפתחים בסיסמה של האפליקציה או בקוד השחזור.", !!autoProblem);
     } catch (err) {
       setStatus("ההגדרה נכשלה.", true);
     }
@@ -3033,10 +3684,20 @@
   }
 
   document.getElementById("exitBtn").onclick = async function () {
+    await vaultIdle(); // קודם מסיימים לכתוב את השינוי האחרון
     if (hasUnsaved()) {
       var u = await askForm({ title: "יש משהו שלא נשמר", text: "למשל לקוח חדש שעוד לא נוסף, או נתונים שהדפדפן לא הצליח לשמור. לצאת בכל זאת?",
         buttons: [{ label: "חזור לאפליקציה" }, { label: "צא בכל זאת", cls: "secondary" }] });
       if (u.index !== 1) return;
+    }
+    if (syncOn() && syncDirty()) {
+      await runSync({ manual: true, connect: true });
+      while (driveBusy) await new Promise(function (r) { setTimeout(r, 100); });
+      if (syncDirty()) {
+        var y = await askForm({ title: "יש שינויים שלא הועלו ל-Drive", text: "הם שמורים במכשיר הזה, אבל לא יופיעו במכשיר השני עד הסנכרון הבא.",
+          buttons: [{ label: "חזור לאפליקציה" }, { label: "צא בכל זאת", cls: "secondary" }] });
+        if (y.index !== 1) return;
+      }
     }
     if (!autoCfg) {
       var n = await askForm({ title: "אין גיבוי אוטומטי", text: "הגיבוי האוטומטי לא מוגדר, ולכן לא ייווצר גיבוי ביציאה.",
@@ -3053,9 +3714,90 @@
     leaveApp(clients.length ? "הגיבוי נשמר." : "אין לקוחות לגבות.");
   };
 
+  // ================= נעילה =================
+  var locking = false, lastActive = Date.now();
+
+  function lockBtn() {
+    var b = mk("button", "🔒 נעל", "secondary lock-btn");
+    b.type = "button";
+    b.onclick = function (e) { e.stopPropagation(); lockApp(); };
+    return b;
+  }
+  document.querySelectorAll(".lock-btn").forEach(function (b) { b.onclick = lockApp; });
+
+  // מסתיר מיד, שומר טיוטות, מחכה לכתיבה ולגיבוי, ורק אז מוחק את הנתונים מהזיכרון
+  function lockApp() {
+    if (locking) return;
+    locking = true;
+    vaultQuiet = true;
+    document.body.classList.add("locked");
+    lockView("נועל...", ["שומר ומצפין את השינויים האחרונים."]);
+    if (openLog) { openLog.stop(); openLog.save(); }
+    if (editingClient && editDirty) saveEditDraft();
+    if (!editingClient && draftHasContent()) saveDraft();
+    finishLock();
+  }
+
+  async function finishLock() {
+    if (backupPending() && !autoProblem && !autoRunning) runAutoBackup();
+    if (syncOn() && tokenOk() && !driveBusy && syncDirty()) runSync({});
+    var until = Date.now() + 8000;
+    while ((autoRunning || driveBusy) && Date.now() < until) await new Promise(function (r) { setTimeout(r, 100); });
+    await vaultIdle();
+    if (!Object.keys(vaultFailed).length) { closed = true; vaultClose(); return; }
+    var v = lockView("האפליקציה מוסתרת, אבל עוד לא ננעלה", [
+      "שמירת השינויים האחרונים נכשלה. הם עדיין בזיכרון, ולכן אל תסגור את הדף."]);
+    v.buttons([["נסה שוב לנעול", async function () { vaultRetry(); await finishLock(); }],
+      ["חזור לאפליקציה", function () {
+        document.getElementById("lockScreen").innerHTML = "";
+        document.body.classList.remove("locked");
+        locking = false;
+        vaultQuiet = false;
+        lastActive = Date.now();
+      }, true]]);
+  }
+
+  function idleTooLong() { return Date.now() - lastActive >= (Number(settings.lockMinutes) || 10) * 60000; }
+  // אם הזמן כבר עבר (למשל המחשב היה במצב שינה), המגע הראשון נועל ולא מבצע שום פעולה
+  function noteActivity(e) {
+    if (locking) return;
+    if (!idleTooLong()) { lastActive = Date.now(); return; }
+    if (e.type === "keydown" || e.type === "pointerdown") e.preventDefault();
+    e.stopImmediatePropagation();
+    lockApp();
+  }
+  ["pointerdown", "pointermove", "touchmove", "wheel", "keydown", "input"].forEach(function (t) {
+    document.addEventListener(t, noteActivity, { capture: true, passive: t === "touchmove" || t === "wheel" });
+  });
+  setInterval(function () { if (!locking && idleTooLong()) lockApp(); }, 5000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !locking && idleTooLong()) lockApp();
+  });
+
+  // אחרי פתיחה: מחזיר עריכה ותיעוד שהיו פתוחים ולא נשמרו
+  function resumeDrafts() {
+    [[EDIT_DRAFT_KEY, resumeEdit], [LOG_DRAFT_KEY, startTodayLog]].forEach(function (p) {
+      var d = loadJSON(p[0], null);
+      if (!d) return;
+      var c = clients.filter(function (x) { return x.id === d.clientId; })[0];
+      if (!c) { dropJSON(p[0]); return; } // הלקוח נמחק
+      openClientCard(c);
+      p[1](c, d);
+    });
+  }
+
   // בפתיחה: טוענים את ההגדרה, ואם נשאר שינוי שלא גובה, מגבים עכשיו
   async function initAutoBackup() {
-    try { autoCfg = (await autoStore("readonly", function (s) { return s.get("main"); })) || null; } catch (err) { autoCfg = null; }
+    try {
+      autoCfg = (await autoStore("readonly", function (s) { return s.get("main"); })) || null;
+      // בגרסה הקודמת נשמרו כאן מפתחות שפותחים את הגיבויים בלי הסיסמה. מוחקים אותם ומשאירים רק את התיקייה
+      if (autoCfg && autoCfg.key) {
+        autoCfg = { dir: autoCfg.dir };
+        await autoStore("readwrite", function (s) { return s.put(autoCfg, "main"); });
+        localStorage.setItem(DIRTY_KEY, String(Date.now())); // גיבוי ראשון בסוג החדש
+      }
+      await autoStore("readwrite", function (s) { return s.delete("drive"); });
+    } catch (err) {}
     if (autoCfg) {
       try { if (autoCfg.dir.queryPermission && (await autoCfg.dir.queryPermission({ mode: "readwrite" })) !== "granted") autoProblem = "permission"; } catch (err) {}
       if (!autoProblem && localStorage.getItem(DIRTY_KEY)) runAutoBackup();
@@ -3067,14 +3809,20 @@
     if (document.visibilityState === "hidden" && backupPending() && !autoProblem) runAutoBackup();
   });
 
-  // ================= סנכרון ל-Drive (בשלב זה: העלאה מוצפנת ידנית) =================
+  // ================= החיבור ל-Drive =================
   // מזהה הלקוח אינו סוד. ההרשאה drive.file נותנת גישה רק לקבצים שהאפליקציה עצמה יצרה
   var DRIVE_CLIENT_ID = "378507668482-ri8v32i7j2i56h8ensl806pg8jt1ar4m.apps.googleusercontent.com";
   var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   var DRIVE_FOLDER = "מעקב לקוחות – סנכרון";
-  var DRIVE_SYNC_FILE = "סנכרון-לקוחות.enc";
+  // שם חדש: הגרסה הקודמת מחליפה את הקובץ שלה בלי לבדוק מה יש בו, ולכן אסור לחלוק איתה קובץ
+  var DRIVE_SYNC_FILE = "סנכרון-כספת.enc";
+  var DRIVE_OLD_FILE = "סנכרון-לקוחות.enc";
   var DRIVE_API = "https://www.googleapis.com/drive/v3/files";
-  var driveToken = "", driveTokenUntil = 0, driveBusy = false;
+  // האישור של Google נשאר בזיכרון של הדף גם אחרי נעילה, כדי לא לפתוח את חלון Google בכל פתיחה. הוא לא נשמר בדיסק,
+  // ונותן גישה רק לקבצים המוצפנים שהאפליקציה יצרה
+  var driveKept = window.driveKeep || { token: "", until: 0 };
+  var driveToken = driveKept.token, driveTokenUntil = driveKept.until, driveBusy = false;
+  var DRIVE_ACCOUNT_KEY = "clientTracker.driveAccount"; // המייל של החשבון האחרון שהתחבר במכשיר
 
   function setDriveStatus(text, isError) {
     var el = document.getElementById("driveStatus");
@@ -3096,11 +3844,13 @@
     });
   }
 
-  function askDriveToken() {
+  // choose = להציג את בחירת החשבון של Google. אחרת מבקשים את החשבון שהתחבר בפעם הקודמת
+  function askDriveToken(choose) {
     return new Promise(function (resolve, reject) {
       google.accounts.oauth2.initTokenClient({
         client_id: DRIVE_CLIENT_ID,
         scope: DRIVE_SCOPE,
+        login_hint: choose ? undefined : localStorage.getItem(DRIVE_ACCOUNT_KEY) || undefined,
         callback: function (resp) {
           if (resp.error) reject(new Error(resp.error));
           else if ((resp.scope || "").split(" ").indexOf(DRIVE_SCOPE) < 0) reject(new Error("scope"));
@@ -3108,18 +3858,21 @@
             // האישור של Google תקף לזמן מוגבל (בדרך כלל שעה)
             driveToken = resp.access_token;
             driveTokenUntil = Date.now() + ((Number(resp.expires_in) || 3600) - 60) * 1000;
+            window.driveKeep = { token: driveToken, until: driveTokenUntil };
             resolve();
           }
         },
         error_callback: function (err) { reject(new Error((err && err.type) || "unknown")); }
-      }).requestAccessToken();
+      }).requestAccessToken(choose ? { prompt: "select_account" } : {});
     });
   }
 
   async function driveFetch(url, options) {
+    if (closed) throw new Error("cancel");
     var opt = options || {};
     opt.headers = Object.assign({ Authorization: "Bearer " + driveToken }, opt.headers || {});
-    var res = await fetch(url, opt);
+    var res;
+    try { res = await fetch(url, opt); } catch (err) { throw new Error("offline"); }
     if (!res.ok) throw new Error("http " + res.status);
     return res;
   }
@@ -3134,12 +3887,14 @@
   async function driveCreate(name, mimeType, parentId) {
     var meta = { name: name, mimeType: mimeType };
     if (parentId) meta.parents = [parentId];
-    var made = await (await driveFetch(DRIVE_API + "?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) })).json();
+    var made = await (await driveFetch(DRIVE_API + "?fields=id,createdTime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta) })).json();
+    if (made.createdTime) driveSkew = Date.now() - Date.parse(made.createdTime); // כמה השעון כאן רחוק מהשעון של Google
     return made.id;
   }
 
   async function driveRead(fileId) {
-    return await (await driveFetch(DRIVE_API + "/" + fileId + "?alt=media")).text();
+    var res = await driveFetch(DRIVE_API + "/" + fileId + "?alt=media");
+    try { return await res.text(); } catch (err) { throw new Error("offline"); }
   }
 
   // כותב קובץ בתיקייה (יוצר אם אין), וקורא בחזרה כדי לוודא שנשמר כמו שנשלח
@@ -3150,62 +3905,1073 @@
     if ((await driveRead(id)) !== text) throw new Error("mismatch");
   }
 
-  // מחזיר את מפתח ההצפנה של המכשיר. בפעם הראשונה שואל סיסמה. remote הוא קובץ הסנכרון הקיים, אם יש
-  async function driveKey(remote) {
-    var saved = null;
-    try { saved = await autoStore("readonly", function (s) { return s.get("drive"); }); } catch (err) {}
-    if (saved && (!remote || toB64(saved.salt) === remote.salt)) return saved;
-    var pw = remote
-      ? await askPassword("סיסמת הסנכרון", "ב-Drive כבר יש קובץ סנכרון. הקלד את הסיסמה שלו.", false)
-      : await askPassword("סיסמה חדשה לסנכרון", "בחר סיסמה (10 תווים לפחות) ורשום אותה במקום בטוח. בלעדיה אי אפשר לפתוח את הקבצים, ותצטרך אותה גם בכל מכשיר נוסף.", true);
-    if (pw === null) throw new Error("cancel");
-    var salt = remote ? fromB64(remote.salt) : crypto.getRandomValues(new Uint8Array(16));
-    var cfg = { key: await deriveKey(pw, salt), salt: salt };
-    if (remote) {
-      // סיסמה שלא פותחת את הקובץ הקיים לא מתקבלת
-      try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(remote.iv) }, cfg.key, fromB64(remote.data)); }
-      catch (err) { throw new Error("password"); }
+  // פותח את קובץ הסנכרון. אם הוא הוצפן במכשיר אחר, המכשיר הזה עובר למפתח, לסיסמה ולקוד השחזור שלו
+  // manual: המשתמש לחץ, ולכן מותר לבקש סיסמה
+  async function openDriveFile(text, manual) {
+    var remote = null, key, data;
+    try { remote = JSON.parse(text); } catch (err) {}
+    if (!isBackupV2(remote)) throw new Error("damaged");
+    var sameKey = remote.keys.keyId === vaultInfo.keyId;
+    if (sameKey) {
+      try { data = await openBackupV2(remote, vaultKey); } catch (err) { throw new Error("damaged"); }
+      // הסיסמה כאן היא האחרונה שנבחרה, והיא תיכתב גם ל-Drive
+      if (changedAt(remote.keys) <= changedAt(vaultInfo)) return data;
     }
-    await autoStore("readwrite", function (s) { return s.put(cfg, "drive"); });
-    return cfg;
+    if (!manual) throw new Error("decision");
+    var pw = await askPassword(sameKey ? "הסיסמה הוחלפה במכשיר אחר" : "חיבור למכשיר הקודם", sameKey
+      ? "הקלד את הסיסמה החדשה. מעכשיו גם המכשיר הזה ייפתח רק בה ובקוד השחזור החדש. אם שכחת אותה, הקלד כאן את קוד השחזור החדש."
+      : "קובץ הסנכרון ב-Drive הוצפן במכשיר אחר. הקלד את סיסמת האפליקציה של המכשיר ההוא. אם שכחת אותה, הקלד כאן את קוד השחזור שלו.", false);
+    if (pw === null) throw new Error("cancel");
+    setDriveStatus("בודק את הסיסמה...", false);
+    var raw, info = remote.keys;
+    try { raw = await unwrapRaw(remote.keys.password, pw); }
+    catch (err) {
+      try { raw = await unwrapRaw(remote.keys.recovery, cleanCode(pw)); } catch (err2) { throw new Error("password"); }
+      info = null; // נכנסו עם קוד השחזור, ולכן צריך לבחור סיסמה חדשה
+    }
+    try { key = await importDataKey(raw); data = await openBackupV2(remote, key); } catch (err) { throw new Error("damaged"); }
+    if (!sameKey || !info) {
+      var r = await askForm({ title: "סיסמה אחת לכל המכשירים",
+        text: (info
+          ? "הסיסמה נכונה. מעכשיו גם המכשיר הזה ייפתח בסיסמה שהקלדת עכשיו ובקוד השחזור של המכשיר ההוא. "
+          : "קוד השחזור נכון. עכשיו תבחר סיסמה חדשה ותקבל קוד שחזור חדש. הם יפתחו את המכשיר הזה, ומכשירים אחרים יבקשו אותם בסנכרון הבא. ") +
+          "הסיסמה והקוד שהיו כאן עד עכשיו יפתחו רק גיבויים שכבר נוצרו כאן. הלקוחות שבמכשיר נשארים.",
+        buttons: [{ label: info ? "החלף והמשך" : "המשך" }, { label: "ביטול", cls: "secondary" }] });
+      if (r.index !== 0) throw new Error("cancel");
+    }
+    if (!info) {
+      // הבחירה נעשית במסך הנעילה, שמסתיר בינתיים את הלקוחות
+      document.body.classList.add("locked");
+      try {
+        var made = await newSecrets(raw, remote.keys);
+        if (!made) throw new Error("cancel");
+        info = made.info;
+      } finally {
+        if (!locking) { document.getElementById("lockScreen").innerHTML = ""; document.body.classList.remove("locked"); }
+      }
+    }
+    raw.fill(0);
+    await vaultAdopt(info, key);
+    localStorage.setItem(DIRTY_KEY, String(Date.now())); // גם הגיבוי בתיקייה ייכתב עם הסיסמה החדשה
+    scheduleAutoBackup();
+    return data;
   }
 
-  async function driveUpload() {
-    var folderId = (await driveFind(DRIVE_FOLDER)) || (await driveCreate(DRIVE_FOLDER, "application/vnd.google-apps.folder"));
-    var syncId = await driveFind(DRIVE_SYNC_FILE, folderId);
-    var oldText = syncId ? await driveRead(syncId) : "";
-    var remote = null;
-    if (oldText) {
-      try { remote = JSON.parse(oldText); } catch (err) {}
-      if (!remote || remote.format !== "client-tracker-backup" || !remote.salt || !remote.iv || !remote.data) throw new Error("damaged");
-    }
-    var cfg = await driveKey(remote);
-    var count = clients.length;
-    if (remote) {
-      var when = remote.updatedAt ? new Date(remote.updatedAt).toLocaleString("he-IL") : "מועד לא ידוע";
-      var answer = await askForm({ title: "להחליף את הקובץ ב-Drive?",
-        text: "ב-Drive: " + remote.count + " לקוחות, מתאריך " + when + ". במכשיר הזה: " + count + " לקוחות." +
-          (remote.count > count ? " שים לב: במכשיר יש פחות לקוחות. עותק של הקובץ הקיים יישמר בצד." : ""),
-        buttons: [{ label: "ביטול", cls: "secondary" }, { label: "החלף" }] });
-      if (answer.index !== 1) throw new Error("cancel");
-    }
-    setDriveStatus("מצפין ומעלה...", false);
-    var iv = crypto.getRandomValues(new Uint8Array(12));
-    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, cfg.key, new TextEncoder().encode(JSON.stringify(backupData())));
-    // אותו מבנה כמו קובץ הגיבוי, כך שאפשר לפתוח אותו גם בכפתור "ייבוא גיבוי"
-    var text = JSON.stringify({ format: "client-tracker-backup", version: 1, count: count, updatedAt: new Date().toISOString(),
-      salt: toB64(cfg.salt), iv: toB64(iv), data: toB64(ct) });
-    if (remote && remote.count > count) {
-      var n = new Date();
-      await driveWrite("גיבוי-לפני-ירידה-" + todayStamp() + "-" + pad(n.getHours()) + pad(n.getMinutes()) + pad(n.getSeconds()) + ".enc", folderId, oldText);
-    }
-    await driveWrite("גיבוי-לקוחות-" + todayStamp() + ".enc", folderId, text);
-    await driveWrite(DRIVE_SYNC_FILE, folderId, text);
-    return count;
+  // קובץ הסנכרון של הגרסה הקודמת: מצרפים את הלקוחות שבו פעם אחת. הקובץ עצמו לא משתנה
+  async function openOldDriveFile(text) {
+    var r = await askForm({ title: "נמצא קובץ סנכרון מהגרסה הקודמת",
+      text: "אפשר לצרף את הלקוחות שבו, עם סיסמת הסנכרון שבחרת אז. מעכשיו ייכתב קובץ חדש, והקובץ הישן יישאר ב-Drive כמו שהוא.",
+      buttons: [{ label: "צרף את הלקוחות" }, { label: "המשך בלי הקובץ הישן", cls: "secondary" }, { label: "ביטול", cls: "secondary" }] });
+    if (r.index === 2) throw new Error("cancel");
+    if (r.index === 1) return null;
+    var old = null;
+    try { old = JSON.parse(text); } catch (err) {}
+    if (!old || old.format !== "client-tracker-backup" || !old.salt || !old.iv || !old.data) throw new Error("damaged");
+    var pw = await askPassword("סיסמת הסנכרון הישנה", "הקלד את הסיסמה שבחרת לסנכרון בגרסה הקודמת.", false);
+    if (pw === null) throw new Error("cancel");
+    try { return await decryptBackup(old, pw); } catch (err) { throw new Error("password"); }
   }
+
+  // טקסט אחיד של לקוח, בלי תלות בסדר השדות, כדי להשוות שתי גרסאות
+  function stableText(v) {
+    if (Array.isArray(v)) return "[" + v.map(stableText).join(",") + "]";
+    if (v && typeof v === "object") {
+      return "{" + Object.keys(v).filter(function (k) { return v[k] !== undefined && k !== "imported"; }).sort()
+        .map(function (k) { return JSON.stringify(k) + ":" + stableText(v[k]); }).join(",") + "}";
+    }
+    return JSON.stringify(v);
+  }
+
+  // ================= מעקב שינויים: מתי השתנה כל שדה =================
+  // track.t: ישות -> { שדה: זמן }. הזמן הוא מספר אלפיות השנייה לפי UTC, ולכן לא תלוי באזור הזמן.
+  //   השדה "" הוא מתי הישות נוספה, והוא תקף לכל שדה שלה שלא נרשם לו זמן משלו. בלי שניהם הזמן לא ידוע (מלפני המעקב)
+  // track.del: ישות -> מתי נמחקה.
+  // ישות: client:<לקוח>, visit:<לקוח>:<ביקור>, item:<לקוח>:<תלונה או מטרה>, list:<רשימה>
+  var track = null;                      // null = לא רושמים (לפני הטעינה, ובזמן שמצרפים שינויים ממכשיר אחר)
+  var trackClients = {}, trackLists = {}; // המצב האחרון שנרשם, להשוואה
+  var LIST_KEYS = [];                    // מתמלא ב-startTracking, כי חלק מהשמות מוגדרים בהמשך הקובץ
+
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
+  function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+
+  // כל השדות של ישות: נתיב -> תוכן. ערך ריק נחשב כמו שדה שלא קיים, ולכן אינו שינוי
+  function leaves(obj, skip, prefix, depth, out) {
+    Object.keys(obj).forEach(function (k) {
+      var p = prefix + k, v = obj[k];
+      if (skip.indexOf(p) >= 0 || v === undefined || v === null || v === "") return;
+      if (isObj(v) && depth < 2) { leaves(v, skip, p + "/", depth + 1, out); return; }
+      if (typeof v === "object" && Object.keys(v).length === 0) return;
+      out[p] = stableText(v);
+    });
+    return out;
+  }
+  function entitiesOf(c) {
+    var out = {};
+    out["client:" + c.id] = leaves(c, ["id", "visits", "complaints", "goals", "imported"], "", 0, {});
+    (c.visits || []).forEach(function (v) { out["visit:" + c.id + ":" + v.id] = leaves(v, ["id", "log/savedAt"], "", 0, {}); });
+    (c.complaints || []).concat(c.goals || []).forEach(function (x) { out["item:" + c.id + ":" + x.id] = leaves(x, ["id"], "", 0, {}); });
+    return out;
+  }
+  function listItems(text) {
+    var v = text ? JSON.parse(text) : [], out = {};
+    if (Array.isArray(v)) v.forEach(function (x) { out[x] = "1"; });
+    else Object.keys(v).forEach(function (k) { out[k] = stableText(v[k]); });
+    return out;
+  }
+
+  // רושם זמן רק לשדות שהתוכן שלהם שונה. מחזיר אם היה שינוי
+  function stampFields(entity, before, after, now) {
+    var changed = Object.keys(Object.assign({}, before, after)).filter(function (p) { return own(before, p) !== own(after, p); });
+    if (!changed.length) return false;
+    if (!own(track.t, entity)) track.t[entity] = {};
+    var times = track.t[entity];
+    // גם אם השעון הוזז אחורה, שינוי מאוחר יותר באותו מכשיר מקבל זמן מאוחר יותר
+    changed.forEach(function (p) { times[p] = Math.max(now, (own(times, p) || own(times, "") || 0) + 1); });
+    return true;
+  }
+  function stampEntities(before, after, now) {
+    var any = false;
+    Object.keys(after).forEach(function (e) {
+      if (own(before, e)) { if (stampFields(e, before[e], after[e], now)) any = true; return; }
+      track.t[e] = { "": Math.max(now, (own(track.del, e) || 0) + 1) };
+      delete track.del[e];
+      any = true;
+    });
+    Object.keys(before).forEach(function (e) {
+      if (own(after, e)) return;
+      var times = own(track.t, e) || {};
+      track.del[e] = Object.keys(times).reduce(function (m, p) { return Math.max(m, times[p] + 1); }, now);
+      delete track.t[e];
+      any = true;
+    });
+    return any;
+  }
+
+  // נקרא מכל שמירה של נתונים
+  function trackChange(key) {
+    if (!track) return;
+    var now = Date.now(), any = false;
+    if (key === CLIENTS_KEY) {
+      var next = {};
+      clients.forEach(function (c) {
+        var text = JSON.stringify(c), old = own(trackClients, c.id);
+        next[c.id] = text;
+        if (old !== text && stampEntities(old ? entitiesOf(JSON.parse(old)) : {}, entitiesOf(c), now)) any = true;
+      });
+      Object.keys(trackClients).forEach(function (id) {
+        if (own(next, id)) return;
+        // מחיקת לקוח: רישום אחד ללקוח מכסה גם את הביקורים והתלונות שלו
+        var gone = entitiesOf(JSON.parse(trackClients[id])), me = "client:" + id;
+        stampEntities(gone, {}, now);
+        [track.t, track.del].forEach(function (map) {
+          Object.keys(map).forEach(function (e) { if (e !== me && e.split(":")[1] === id && e.indexOf("list:") !== 0) delete map[e]; });
+        });
+        if (conflicts.some(function (x) { return x.e.split(":")[1] === id; })) { // בלקוח שנמחק לא נשארים ערכים קודמים
+          conflicts = conflicts.filter(function (x) { return x.e.split(":")[1] !== id; });
+          saveJSON(CONFLICT_KEY, conflicts);
+        }
+        any = true;
+      });
+      trackClients = next;
+    } else if (LIST_KEYS.indexOf(key) >= 0) {
+      any = stampFields("list:" + key.split(".")[1], listItems(own(trackLists, key)), listItems(vaultData[key]), now);
+      trackLists[key] = vaultData[key];
+    }
+    if (any) saveJSON(TRACK_KEY, track);
+  }
+
+  // קובע את המצב הנוכחי כנקודת ההשוואה, בלי לרשום אותו כשינוי
+  function trackBaseline() {
+    trackClients = {};
+    clients.forEach(function (c) { trackClients[c.id] = JSON.stringify(c); });
+    trackLists = {};
+    LIST_KEYS.forEach(function (k) { trackLists[k] = vaultData[k]; });
+  }
+  function startTracking() {
+    LIST_KEYS = [TRIGGERS_KEY, SENS_KEY, LOADS_KEY, TREAT_KEY, CAPTIONS_KEY, EX_KEY, EX_CATS_KEY];
+    track = loadJSON(TRACK_KEY, null) || { version: 1, since: Date.now(), t: {}, del: {} };
+    trackBaseline();
+  }
+
+  // ----- תצוגה: השינויים האחרונים, בלי הערכים עצמם -----
+  var CLIENT_LABELS = { fullName: "שם", card: "כרטיסייה", lastCardPrice: "כרטיסייה", schedule: "ימים קבועים", consent: "הסכמה", archived: "ארכיון", archivedAt: "ארכיון", defaultPrice: "מחיר לביקור" };
+  var VISIT_LABELS = { date: "תאריך", time: "שעה", status: "סטטוס", sessionType: "סוג ביקור", payType: "תשלום", price: "תשלום", paid: "תשלום", charged: "תשלום", counted: "תשלום", cardId: "תשלום",
+    "log/notes": "הערות", "log/next": "להזכיר בפעם הבאה", "log/values": "מצב", "log/treatments": "מה נעשה", "log/given": "תרגילים", "log/where": "תרגילים", "log/dose": "תרגילים", "log/done": "תרגילים", "log/checked": "תרגילים",
+    "log/sleep": "שינה וסטרס", "log/photos": "תמונות" };
+  var ITEM_LABELS = { text: "ניסוח", start: "נקודת התחלה", goal: "יעד", current: "מצב נוכחי" };
+  var LIST_LABELS = { customTriggers: "מצבי כאב", customSensations: "תחושות", customLoads: "עומסים", customTreatments: "טיפולים", customCaptions: "כותרות תמונה", exercises: "תרגילים", exerciseCats: "קטגוריות של תרגילים" };
+
+  function fieldLabel(kind, p) {
+    if (p === "") return "נוסף";
+    var labels = { client: CLIENT_LABELS, visit: VISIT_LABELS, item: ITEM_LABELS }[kind], parts = p.split("/");
+    var field = kind === "client" ? fields.filter(function (f) { return f[0] === p; })[0] : null;
+    return field ? field[1] : own(labels, p) || own(labels, parts.slice(0, 2).join("/")) || own(labels, parts[0]) || "פרטים נוספים";
+  }
+
+  function recentChanges() {
+    var out = [], names = {};
+    clients.forEach(function (c) {
+      var name = displayName(c.fullName), born = own(own(track.t, "client:" + c.id) || {}, "");
+      names["client:" + c.id] = { who: name };
+      c.visits.forEach(function (v) { names["visit:" + c.id + ":" + v.id] = { who: name + " · ביקור " + fmtDate(v.date), born: born }; });
+      c.complaints.concat(c.goals).forEach(function (x) { names["item:" + c.id + ":" + x.id] = { who: name + " · " + x.text, born: born }; });
+    });
+    Object.keys(LIST_LABELS).forEach(function (k) { names["list:" + k] = { who: "רשימות", all: LIST_LABELS[k] }; });
+    Object.keys(track.t).forEach(function (e) {
+      var n = own(names, e);
+      if (!n) return;
+      Object.keys(track.t[e]).forEach(function (p) {
+        var at = track.t[e][p];
+        if (p === "" && at === n.born) return; // נוסף יחד עם הלקוח
+        out.push({ at: at, text: n.who + ": " + (n.all || fieldLabel(e.split(":")[0], p)) });
+      });
+    });
+    Object.keys(track.del).forEach(function (e) {
+      var c = clients.filter(function (x) { return x.id === e.split(":")[1]; })[0], kind = e.split(":")[0];
+      out.push({ at: track.del[e], text: (c ? displayName(c.fullName) + ": " : "") + (kind === "client" ? "לקוח נמחק" : kind === "visit" ? "ביקור נמחק" : "תלונה או מטרה הוסרה") });
+    });
+    var seen = {};
+    return out.sort(function (a, b) { return b.at - a.at; }).filter(function (x) {
+      var k = Math.floor(x.at / 1000) + x.text;
+      if (own(seen, k)) return false;
+      return (seen[k] = true);
+    });
+  }
+  function shortTime(ms) { return new Date(ms).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+  function renderChanges() {
+    var base = sync.base, box = document.getElementById("changesList"), list = recentChanges();
+    document.getElementById("syncBase").textContent = base
+      ? "סנכרון אחרון במכשיר הזה: " + shortTime(sync.at) + ", גרסה " + base.rev.replace(/\W/g, "").slice(0, 6) + "."
+      : "עוד לא היה סנכרון במכשיר הזה.";
+    box.innerHTML = "";
+    if (!list.length) box.appendChild(mk("p", "עוד לא נרשמו שינויים. נרשמים רק שינויים מכאן והלאה.", "empty"));
+    list.slice(0, 15).forEach(function (x) { box.appendChild(mk("div", shortTime(x.at) + " · " + x.text)); });
+  }
+  document.getElementById("changesBox").addEventListener("toggle", function () { if (this.open) renderChanges(); });
+
+  // ================= מיזוג של שתי גרסאות =================
+  // משווים שלוש גרסאות: של המכשיר (l), של Drive (r), והאחרונה ששתיהן מכירות (base).
+  // שדה שהשתנה רק בצד אחד נלקח מהצד הזה. רק כשהשתנה בשני הצדדים צריך להכריע לפי הזמן, לשמור את שניהם או לשאול.
+  // הפונקציות כאן לא משנות את הנתונים של האפליקציה: הן מחזירות תוצאה ורשימת שאלות
+  var LIST_FIELDS = ["customTriggers", "customSensations", "customLoads", "customTreatments", "customCaptions", "exercises"];
+  var UNIT_SKIP = { client: ["id", "visits", "complaints", "goals", "imported"], visit: ["id", "log/savedAt"], item: ["id"] };
+  // שדות שאין משמעות לערבב ביניהם מוכרעים יחד
+  var UNIT_WHOLE = { client: { card: 1, schedule: 1, consent: 1 }, visit: {}, item: {} };
+  var UNIT_GROUPS = { client: { archived: "archived", archivedAt: "archived" }, item: {},
+    visit: { date: "date", time: "date", dateRepaired: "date", status: "status", payType: "status", counted: "status", cardId: "status", lateCancel: "status" } };
+  var FREE_TEXT = { client: ["reason", "conditions", "medications", "priorInjuries", "healed", "limits", "surgeries", "traumas"], visit: ["log/notes", "log/next"], item: [] };
+  var CLOCK_LIMIT = 5 * 60000; // סטייה גדולה מזו נחשבת לשעון לא נכון
+
+  function copyOf(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function byId(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
+
+  // מחלק ישות לשדות שמוכרעים כל אחד לבדו: שם -> { paths: [{ keys, path, value }], text }
+  function unitsOf(obj, kind) {
+    var out = {};
+    (function walk(o, keys, depth) {
+      Object.keys(o).forEach(function (k) {
+        var ks = keys.concat(k), p = ks.join("/"), v = o[k];
+        if (UNIT_SKIP[kind].indexOf(p) >= 0 || v === undefined) return;
+        if (isObj(v) && depth < 2 && Object.keys(v).length) { walk(v, ks, depth + 1); return; }
+        var u = own(UNIT_WHOLE[kind], ks[0]) ? ks[0] : own(UNIT_GROUPS[kind], p) || p;
+        if (!own(out, u)) out[u] = { paths: [], parts: {} };
+        out[u].paths.push({ keys: ks, path: p, value: v });
+        if (v !== null && v !== "" && !(typeof v === "object" && !Object.keys(v).length)) out[u].parts[p] = v;
+      });
+    })(obj, [], 0);
+    Object.keys(out).forEach(function (u) { out[u].text = Object.keys(out[u].parts).length ? stableText(out[u].parts) : ""; });
+    return out;
+  }
+  function dropPath(obj, keys) {
+    var o = obj;
+    for (var i = 0; i < keys.length - 1; i++) { o = o[keys[i]]; if (!isObj(o)) return; }
+    delete o[keys[keys.length - 1]];
+    // אובייקט שהתרוקן (למשל כרטיסייה) נמחק כולו. התיעוד של ביקור צריך להישאר שלם
+    if (keys.length === 2 && keys[0] !== "log" && !Object.keys(obj[keys[0]]).length) delete obj[keys[0]];
+  }
+  function putPath(obj, keys, value) {
+    var o = obj;
+    keys.slice(0, -1).forEach(function (k) { if (!isObj(o[k])) o[k] = {}; o = o[k]; });
+    o[keys[keys.length - 1]] = copyOf(value);
+  }
+  function hasPath(obj, keys) {
+    return keys.every(function (k) { if (!isObj(obj) || own(obj, k) === undefined) return false; obj = obj[k]; return true; });
+  }
+  // הזמן האחרון שבו השתנה השדה. 0 = לא ידוע
+  function unitTime(times, paths) {
+    var born = own(times || {}, "") || 0;
+    return paths.reduce(function (m, p) { return Math.max(m, own(times || {}, p) || born); }, 0);
+  }
+  function shortHash(s) {
+    for (var h = 5381, i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function clientText(c) { return stableText(entitiesOf(c)); }
+
+  // כל מה שמסתנכרן, בלי תלות בסדר ובלי זמנים. שני טקסטים זהים = אין מה להעלות או לטעון
+  function contentText(d) {
+    var ent = {};
+    d.clients.forEach(function (c) { Object.assign(ent, entitiesOf(c)); });
+    return stableText({ e: ent, l: LIST_FIELDS.map(function (n) { return (d[n] || []).slice().sort(); }), cats: d.exerciseCats || {},
+      c: (d.conflicts || []).map(function (r) { return r.id + "@" + r.touched; }).sort() });
+  }
+
+  // opt: { answers, badL, badR, now, nameL, nameR }
+  function mergeData(B, L, R, opt) {
+    var questions = [], records = [], usedTime = false, t = {}, del = {};
+    var S = { l: { t: L.changes.t, del: L.changes.del, since: L.changes.since || opt.now, name: opt.nameL },
+      r: { t: R.changes.t, del: R.changes.del, since: R.changes.since || opt.now, name: opt.nameR } };
+    var other = { l: "r", r: "l" };
+    var badClock = opt.badL || opt.badR;
+
+    function answer(q) {
+      var a = own(opt.answers, q.id);
+      if (!a) questions.push(q);
+      return a;
+    }
+
+    // מי מאוחר יותר: "l", "r", או "" כשאי אפשר לדעת
+    function later(tl, tr) {
+      usedTime = true;
+      if (badClock || tl > opt.now + CLOCK_LIMIT || tr > opt.now + CLOCK_LIMIT || tl === tr) return "";
+      if (tl && tr) return tl > tr ? "l" : "r";
+      if (B) return "";
+      // בלי בסיס משותף: זמן ידוע מאוחר מזמן לא ידוע רק אם המכשיר השני כבר רשם שינויים באותו רגע
+      return tl ? (tl > S.r.since ? "l" : "") : (tr > S.l.since ? "r" : "");
+    }
+
+    function joinTexts(a, b, base) {
+      // כששני הצדדים הוסיפו לאותו טקסט, ההתחלה המשותפת נכתבת פעם אחת
+      var head = base && a.text.indexOf(base) === 0 && b.text.indexOf(base) === 0 ? base : "";
+      return (head ? head.trim() + "\n\n" : "") + [a, b].map(function (x) {
+        return "[" + x.name + ", " + (x.at ? shortTime(x.at) : "זמן לא ידוע") + "]\n" + x.text.slice(head.length).trim();
+      }).join("\n\n");
+    }
+
+    function mergeEntity(kind, e, l, r, b) {
+      var out = copyOf(l), ul = unitsOf(l, kind), ur = unitsOf(r, kind), ub = b ? unitsOf(b, kind) : {};
+      var tl = own(S.l.t, e) || {}, tr = own(S.r.t, e) || {}, times = {};
+      var born = own(tl, "") || own(tr, "");
+      if (born) times[""] = born;
+      var none = { paths: [], parts: {}, text: "" };
+      Object.keys(Object.assign({}, ul, ur, ub)).forEach(function (u) {
+        var x = own(ul, u) || none, y = own(ur, u) || none, z = own(ub, u) || none;
+        var paths = {};
+        [x, y, z].forEach(function (s) { s.paths.forEach(function (p) { paths[p.path] = true; }); });
+        paths = Object.keys(paths);
+        function stamp(from) {
+          paths.forEach(function (p) {
+            var at = typeof from === "number" ? from : own(from, p) || own(from, "");
+            if (at && at !== times[""]) times[p] = at;
+          });
+        }
+        function takeRight() {
+          x.paths.forEach(function (p) { dropPath(out, p.keys); });
+          y.paths.forEach(function (p) { putPath(out, p.keys, p.value); });
+          stamp(tr);
+        }
+        if (x.text === y.text) {
+          y.paths.forEach(function (p) { if (!hasPath(out, p.keys)) putPath(out, p.keys, p.value); }); // ערכים ריקים שהקוד מצפה להם
+          paths.forEach(function (p) { var at = Math.max(own(tl, p) || 0, own(tr, p) || 0); if (at) times[p] = at; });
+          return;
+        }
+        if (b && y.text === z.text) { stamp(tl); return; }
+        if (b && x.text === z.text) { takeRight(); return; }
+
+        // השדה שונה בשני הצדדים (או שאין בסיס משותף להשוות אליו)
+        var at = { l: unitTime(tl, paths), r: unitTime(tr, paths) }, newest = Math.max(at.l, at.r) + 1;
+        if (newest > opt.now + CLOCK_LIMIT) newest = opt.now; // זמן עתידי משעון לא נכון לא ממשיך הלאה
+        var px = x.paths[0], py = y.paths[0], pz = z.paths[0], one = px || py;
+        var single = x.paths.length <= 1 && y.paths.length <= 1;
+        // רשימה בתוך שדה (טיפולים, תרגילים, תמונות): מה שנוסף בכל צד נשאר, ומה שהוסר בצד אחד מוסר
+        if (single && (!px || Array.isArray(px.value)) && (!py || Array.isArray(py.value))) {
+          putPath(out, one.keys, mergeSet(px ? px.value : [], py ? py.value : [], b ? (pz ? pz.value : []) : null));
+          stamp(newest);
+          return;
+        }
+        if (FREE_TEXT[kind].indexOf(u) >= 0) {
+          var a1 = x.text ? String(px.value) : "", a2 = y.text ? String(py.value) : "", joined;
+          if (a1.indexOf(a2) >= 0) joined = a1;
+          else if (a2.indexOf(a1) >= 0) joined = a2;
+          else {
+            var first = later(at.l, at.r) === "l" ? "r" : "l";
+            var both = { l: { side: "l", name: S.l.name, at: at.l, text: a1 }, r: { side: "r", name: S.r.name, at: at.r, text: a2 } };
+            joined = joinTexts(both[first], both[other[first]], b && z.text ? String(pz.value) : "");
+            addRecord("text", e, u, x, y, [value(first, first === "l" ? x : y, at), value(other[first], first === "l" ? y : x, at)]);
+          }
+          putPath(out, one.keys, joined);
+          stamp(newest);
+          return;
+        }
+        var win;
+        if (!b && !at.l && !at.r && (!x.text || !y.text)) win = x.text ? "l" : "r"; // אין מידע: שומרים את מה שמולא
+        else {
+          win = later(at.l, at.r);
+          // המצב הנוכחי מחושב מחדש מהתיעוד בביקורים, ולכן לא שואלים עליו
+          if (!win && kind === "item" && u === "current" && opt.logged[e]) win = "l";
+          if (!win) win = answer({ id: e + "|" + u + "|" + shortHash(x.text + "|" + y.text), kind: "field", e: e, u: u,
+            l: value("l", x, at), r: value("r", y, at) }) || "l";
+        }
+        if (!(kind === "item" && u === "current" && opt.logged[e])) addRecord("replaced", e, u, x, y, [value(other[win], win === "l" ? y : x, at)]);
+        if (win === "r") takeRight();
+        stamp(newest);
+      });
+      if (kind === "visit" && out.log) {
+        var savedAt = Math.max((l.log && l.log.savedAt) || 0, (r.log && r.log.savedAt) || 0);
+        if (savedAt) out.log.savedAt = savedAt;
+        var filled = unitsOf(out, "visit");
+        if ((!l.log || !r.log) && !Object.keys(filled).some(function (u) { return u.indexOf("log/") === 0 && filled[u].text; })) delete out.log;
+      }
+      t[e] = times;
+      return out;
+    }
+
+    function value(side, unit, at) {
+      return { device: S[side].name, at: at[side] || 0, paths: unit.paths.map(function (p) { return { keys: p.keys, value: copyOf(p.value) }; }) };
+    }
+    function addRecord(type, e, u, x, y, values) {
+      records.push({ id: e + "|" + u + "|" + shortHash([x.text, y.text].sort().join("|")), type: type, e: e, u: u, at: opt.now, touched: opt.now, done: false, values: values });
+    }
+    function mergeSet(a, b, base) {
+      function keys(list) { return list.map(stableText); }
+      var ka = keys(a), kb = keys(b), kz = base ? keys(base) : [];
+      return a.filter(function (x, i) { return kb.indexOf(ka[i]) >= 0 || kz.indexOf(ka[i]) < 0; })
+        .concat(b.filter(function (x, i) { return ka.indexOf(kb[i]) < 0 && kz.indexOf(kb[i]) < 0; }));
+    }
+
+    // ישות שקיימת רק בצד אחד: חדשה ("keep"), נמחקה בצד השני ("gone"), או נמחקה שם ונערכה כאן (שאלה)
+    function fate(kind, e, x, b, side) {
+      var off = other[side], delAt = own(S[off].del, e), ask = { id: "del|" + e + "|" + side, kind: "delete", what: kind, e: e, side: side };
+      if (B) {
+        if (!b) return "keep";
+        var same = kind === "client" ? clientText(x) === clientText(b)
+          : stableText(leaves(x, UNIT_SKIP[kind], "", 0, {})) === stableText(leaves(b, UNIT_SKIP[kind], "", 0, {}));
+        return same ? "gone" : ask;
+      }
+      if (!delAt) return "keep";
+      var last = 0, key = e.split(":")[1];
+      Object.keys(S[side].t).forEach(function (n) {
+        if (n !== e && !(kind === "client" && n.indexOf("list:") !== 0 && n.split(":")[1] === key)) return;
+        Object.keys(S[side].t[n]).forEach(function (p) { last = Math.max(last, S[side].t[n][p]); });
+      });
+      usedTime = true;
+      if (badClock || last > delAt || (!last && delAt <= S[side].since)) return ask;
+      return "gone";
+    }
+
+    function mergeList(kind, prefix, la, ra, ba, one) {
+      var fates = [], out = [];
+      la.concat(ra.filter(function (y) { return !byId(la, y.id); })).forEach(function (x) {
+        var l = byId(la, x.id), r = byId(ra, x.id), side = l ? "l" : "r";
+        fates.push({ id: x.id, x: x, l: l, r: r, side: side, f: l && r ? "both" : fate(kind, prefix + x.id, x, byId(ba, x.id), side) });
+      });
+      // אם צד אחד מוחק את כל הלקוחות או את רובם, זו אולי תקלה ולא כוונה. שואלים לפני שמוחקים
+      if (kind === "client") ["l", "r"].forEach(function (side) {
+        var gone = fates.filter(function (x) { return x.side === side && x.f === "gone"; }), total = (side === "l" ? la : ra).length;
+        if (!gone.length || (gone.length < total && !(gone.length >= 3 && gone.length > total / 2))) return;
+        var a = answer({ id: "mass|" + side + "|" + gone.length, kind: "mass", side: side, count: gone.length, total: total });
+        if (a !== "delete") gone.forEach(function (x) { x.f = "keep"; });
+      });
+      fates.forEach(function (x) {
+        var e = prefix + x.id, f = x.f;
+        if (f === "both") { out.push(one(kind, e, x.l, x.r, byId(ba, x.id))); return; }
+        if (typeof f === "object") f = answer(f) === "delete" ? "gone" : "keep";
+        if (f === "gone") { del[e] = own(S[other[x.side]].del, e) || opt.now; return; }
+        out.push(copyOf(x.x));
+        var mine = S[x.side].t;
+        (kind === "client" ? Object.keys(entitiesOf(x.x)) : [e]).forEach(function (n) { if (own(mine, n)) t[n] = copyOf(mine[n]); });
+      });
+      return out;
+    }
+
+    function mergeClient(kind, e, l, r, b) {
+      var c = mergeEntity(kind, e, l, r, b), id = l.id + ":";
+      c.visits = mergeList("visit", "visit:" + id, l.visits, r.visits, b ? b.visits : [], mergeEntity);
+      opt.logged = {};
+      c.visits.forEach(function (v) { Object.keys((v.log && v.log.values) || {}).forEach(function (k) { opt.logged["item:" + id + k] = true; }); });
+      c.complaints = mergeList("item", "item:" + id, l.complaints, r.complaints, b ? b.complaints : [], mergeEntity);
+      c.goals = mergeList("item", "item:" + id, l.goals, r.goals, b ? b.goals : [], mergeEntity);
+      syncCurrentFromLogs(c);
+      return c;
+    }
+
+    var out = { clients: mergeList("client", "client:", L.clients, R.clients, B ? B.clients : [], mergeClient) };
+
+    // רשימות משותפות: פריט שנוסף בצד אחד נשאר, ופריט שהוסר בצד אחד מוסר
+    function sideTime(side, n, k) { return own(own(S[side].t, "list:" + n) || {}, k) || 0; }
+    function listTimes(n) { t["list:" + n] = {}; ["l", "r"].forEach(function (s) {
+      var from = own(S[s].t, "list:" + n) || {};
+      Object.keys(from).forEach(function (k) { t["list:" + n][k] = Math.max(own(t["list:" + n], k) || 0, from[k]); });
+    }); }
+    LIST_FIELDS.forEach(function (n) {
+      var a = L[n], b = R[n], z = B ? B[n] || [] : null;
+      if (!Array.isArray(b)) { out[n] = a.slice(); return; }
+      function stays(x, side) {
+        if (z) return z.indexOf(x) < 0;
+        var gone = sideTime(other[side], n, x);
+        return !gone || sideTime(side, n, x) > gone;
+      }
+      out[n] = a.filter(function (x) { return b.indexOf(x) >= 0 || stays(x, "l"); })
+        .concat(b.filter(function (x) { return a.indexOf(x) < 0 && stays(x, "r"); }));
+      listTimes(n);
+    });
+    var ca = L.exerciseCats || {}, cb = isObj(R.exerciseCats) ? R.exerciseCats : ca, cz = (B && B.exerciseCats) || {};
+    out.exerciseCats = {};
+    Object.keys(Object.assign({}, ca, cb)).forEach(function (k) {
+      var x = own(ca, k), y = own(cb, k), v = x;
+      if (x !== y) {
+        if (B && x === own(cz, k)) v = y;
+        else if (B && y === own(cz, k)) v = x;
+        else if (x === undefined || (y !== undefined && sideTime("r", "exerciseCats", k) > sideTime("l", "exerciseCats", k))) v = y;
+      }
+      if (v !== undefined) out.exerciseCats[k] = v;
+    });
+    listTimes("exerciseCats");
+
+    // מחיקות: זוכרים את אלה של שני הצדדים, חוץ ממה שקיים בתוצאה וממה ששייך ללקוח שנמחק כולו
+    var here = {};
+    out.clients.forEach(function (c) { Object.assign(here, entitiesOf(c)); });
+    [S.l.del, S.r.del].forEach(function (d) { Object.keys(d).forEach(function (e) { del[e] = Math.max(own(del, e) || 0, d[e]); }); });
+    Object.keys(del).forEach(function (e) {
+      if (own(here, e) || (e.indexOf("client:") !== 0 && !own(here, "client:" + e.split(":")[1]))) delete del[e];
+    });
+    out.changes = { version: 1, since: Math.max(S.l.since, S.r.since), t: t, del: del };
+
+    // היסטוריית התנגשויות: של שני הצדדים ושל המיזוג הזה, פעם אחת כל אחת
+    var seen = {};
+    function valuesText(x) { return x.values.map(function (v) { return stableText(v.paths); }).sort().join("|"); }
+    (L.conflicts || []).concat(R.conflicts || [], records).forEach(function (x) {
+      var old = own(seen, x.id);
+      if (!old) { seen[x.id] = x; return; }
+      if (records.indexOf(x) >= 0) {
+        // אותה התנגשות כבר רשומה. אם הפעם הוחלף דווקא הערך השני, חייבים לשמור אותו
+        if (valuesText(x) === valuesText(old)) return;
+        x.touched = Math.max(x.touched, old.touched + 1);
+      }
+      if (x.touched > old.touched) seen[x.id] = x;
+    });
+    out.conflicts = Object.keys(seen).map(function (k) { return seen[k]; })
+      .filter(function (x) { return own(here, "client:" + x.e.split(":")[1]); })
+      .sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : 1); }).slice(-200);
+
+    function diff(from) {
+      var d = { added: 0, changed: 0, removed: 0 };
+      out.clients.forEach(function (c) { var o = byId(from.clients, c.id); if (!o) d.added++; else if (clientText(o) !== clientText(c)) d.changed++; });
+      from.clients.forEach(function (c) { if (!byId(out.clients, c.id)) d.removed++; });
+      return d;
+    }
+    return { data: out, questions: questions, usedTime: usedTime, here: diff(L), there: diff(R),
+      replaced: records.filter(function (x) { return x.type === "replaced"; }).length,
+      joined: records.filter(function (x) { return x.type === "text"; }).length };
+  }
+
+  // ================= סנכרון =================
+  // sync.base: הגרסה האחרונה שסונכרנה. sync.prev: זו שלפניה. sync.pending: גרסה שנשלחה ועוד לא אומתה.
+  // כך גם אם שני מכשירים העלו כמעט יחד, או שהחיבור נותק באמצע, יש גרסה משותפת להשוות אליה
+  var CONFLICT_KEY = "clientTracker.conflicts", SAFE_KEY = "clientTracker.syncCopies", DEVICE_KEY = "clientTracker.device";
+  var sync = {}, conflicts = [], device = { id: "", name: "" };
+  var syncReady = false, syncTimer = null, syncAgain = false, syncProblem = "", syncNote = "", driveSeen = {}, driveSkew = null;
+
+  function syncOn() { return !!sync.base && location.protocol !== "file:"; }
+  function tokenOk() { return !!driveToken && Date.now() < driveTokenUntil; }
+  // איזו סיסמה פותחת את הקובץ ב-Drive. אחרי החלפת סיסמה במכשיר צריך להעלות שוב גם אם הלקוחות לא השתנו
+  function keysMark(info) { return info.keyId + "@" + changedAt(info); }
+  var baseText = { rev: "", text: "" };
+  function syncDirty() {
+    if (!sync.base) return clients.length > 0;
+    if (sync.keys && sync.keys !== keysMark(vaultInfo)) return true;
+    if (baseText.rev !== sync.base.rev) baseText = { rev: sync.base.rev, text: contentText(sync.base) };
+    return contentText(backupData()) !== baseText.text;
+  }
+  function saveSync() { saveJSON(BASE_KEY, sync); }
+  async function saved() {
+    await vaultIdle();
+    if (closed) throw new Error("cancel");
+    if (Object.keys(vaultFailed).length) throw new Error("local");
+  }
+
+  // אי אפשר להחליף נתונים מתחת לטופס פתוח
+  function uiBusy(manual) {
+    if (locking || editingClient || visitLogOpen || !formBox.classList.contains("hidden") || !modalEl.classList.contains("hidden")) return true;
+    var el = document.activeElement;
+    return !manual && !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.id !== "clientSearch";
+  }
+
+  // מחליף את הנתונים בתוצאה. האובייקטים הקיימים נשארים אותם אובייקטים, כדי שהמסך הפתוח ימשיך לעבוד
+  function replaceData(d) {
+    function into(target, src) {
+      Object.keys(target).forEach(function (k) { delete target[k]; });
+      return Object.assign(target, src);
+    }
+    function list(old, next) { return next.map(function (x) { var o = byId(old, x.id); return o ? into(o, x) : x; }); }
+    var next = copyOf(d.clients).map(function (c) {
+      var o = byId(clients, c.id);
+      if (!o) return c;
+      ["visits", "complaints", "goals"].forEach(function (k) { c[k] = list(o[k], c[k]); });
+      if (o.imported) c.imported = true;
+      return into(o, c);
+    });
+    clients.splice.apply(clients, [0, clients.length].concat(next));
+    var lists = [customTriggers, customSensations, customLoads, customTreatments, customCaptions, exerciseList];
+    LIST_FIELDS.forEach(function (n, i) { if (Array.isArray(d[n])) lists[i].splice.apply(lists[i], [0, lists[i].length].concat(d[n])); });
+    if (isObj(d.exerciseCats)) into(exerciseCats, copyOf(d.exerciseCats));
+  }
+  function saveAllData() {
+    [[CLIENTS_KEY, clients], [TRIGGERS_KEY, customTriggers], [SENS_KEY, customSensations], [LOADS_KEY, customLoads], [TREAT_KEY, customTreatments],
+      [CAPTIONS_KEY, customCaptions], [EX_KEY, exerciseList], [EX_CATS_KEY, exerciseCats]].forEach(function (p) { saveJSON(p[0], p[1]); });
+  }
+  function redrawAll() {
+    for (var j = 1; j <= COMPLAINT_MAX; j++) renderTriggers(j);
+    renderTriggerAdmin();
+    refreshSensationBlocks();
+    renderLoadAdmin();
+    renderExerciseAdmin();
+    render();
+    armDueTimer();
+  }
+  function applyMerged(d) {
+    track = null; // המיזוג אינו שינוי של המשתמש. הזמנים כבר נמצאים בתוצאה
+    try { replaceData(d); saveAllData(); }
+    finally { track = d.changes; trackBaseline(); }
+    conflicts = d.conflicts;
+    saveJSON(TRACK_KEY, track);
+    saveJSON(CONFLICT_KEY, conflicts);
+  }
+
+  // עותק מוצפן של שתי הגרסאות לפני כל טעינה או מיזוג
+  function keepCopies(kind, local, remote) {
+    var list = loadJSON(SAFE_KEY, []);
+    list.push({ at: Date.now(), kind: kind, local: local, remote: remote });
+    var left = { merge: 3, load: 2 };
+    saveJSON(SAFE_KEY, list.reverse().filter(function (x) { return left[x.kind]-- > 0; }).reverse());
+  }
+
+  // משלים מבנה חסר בקובץ שהגיע מ-Drive (גם מגרסאות קודמות)
+  function readySnap(d) {
+    if (!d || !Array.isArray(d.clients)) throw new Error("damaged");
+    d.clients = d.clients.filter(function (c) { return c && typeof c.fullName === "string" && c.id; });
+    d.clients.forEach(function (c) { sanitizeClient(c); ensureItemIds(c); });
+    LIST_FIELDS.forEach(function (n) { if (Array.isArray(d[n])) d[n] = d[n].filter(function (x, i) { return typeof x === "string" && x && d[n].indexOf(x) === i; }); });
+    if (!isObj(d.changes) || !isObj(d.changes.t) || !isObj(d.changes.del)) d.changes = { t: {}, del: {}, since: Date.parse(d.exportedAt) || Date.now() };
+    if (!Array.isArray(d.conflicts)) d.conflicts = [];
+    if (!Array.isArray(d.history)) d.history = [];
+    return d;
+  }
+
+  async function syncFile(folderId) {
+    var q = "name='" + DRIVE_SYNC_FILE + "' and trashed=false and '" + folderId + "' in parents";
+    // אם נוצרו בטעות שני קבצים, כל המכשירים משתמשים בישן יותר
+    var found = await (await driveFetch(DRIVE_API + "?orderBy=createdTime&fields=files(id,md5Checksum,modifiedTime)&q=" + encodeURIComponent(q))).json();
+    return (found.files || [])[0] || (driveSeen.id ? { id: driveSeen.id } : null);
+  }
+  function stampedName(start) {
+    var n = new Date();
+    return start + todayStamp() + "-" + pad(n.getHours()) + pad(n.getMinutes()) + pad(n.getSeconds()) + ".enc";
+  }
+
+  // קורא את הקובץ מ-Drive. מחזיר { file, text, data }, או data ריק אם אין עדיין קובץ
+  async function readSync(folderId, manual) {
+    var file = await syncFile(folderId);
+    if (file && file.md5Checksum && sync.base && file.md5Checksum === driveSeen.md5 && driveSeen.rev === sync.base.rev) return { file: file, same: true };
+    var text = file ? await driveRead(file.id) : "";
+    if (text) {
+      try {
+        var opened = await openDriveFile(text, manual);
+        sync.keys = keysMark(JSON.parse(text).keys);
+        return { file: file, text: text, fileText: text, data: readySnap(opened) };
+      }
+      catch (err) {
+        if (err.message !== "damaged" || !manual || !clients.length) throw err;
+        var r = await askForm({ title: "קובץ הסנכרון ב-Drive פגום", text: "אי אפשר לפתוח אותו, ושום דבר במכשיר לא השתנה. אפשר להעלות במקומו את מה שיש במכשיר הזה. הקובץ הפגום יישמר ב-Drive בשם אחר.",
+          buttons: [{ label: "החלט אחר כך" }, { label: "העלה מהמכשיר הזה", cls: "secondary" }] });
+        if (r.index !== 1) throw err;
+        await driveWrite(stampedName("קובץ-פגום-"), folderId, text);
+        return { file: file, text: "", fileText: text, data: null };
+      }
+    }
+    // קובץ של הגרסה הראשונה מצורף רק פעם אחת, בסנכרון הראשון
+    var oldId = sync.base ? "" : await driveFind(DRIVE_OLD_FILE, folderId);
+    if (oldId) {
+      var old = await openOldDriveFile(await driveRead(oldId));
+      return { file: file, text: "", data: old ? readySnap(old) : null };
+    }
+    return { file: file, text: "", data: null };
+  }
+
+  // הגרסה המשותפת האחרונה: זו שאנחנו מכירים, ושכבר נכללת במה שיש ב-Drive
+  function commonBase(data) {
+    return [sync.pending, sync.base, sync.prev].filter(function (s) { return s && s.rev && (s.rev === data.rev || data.history.indexOf(s.rev) >= 0); })[0] || null;
+  }
+
+  // טוען או ממזג את מה שיש ב-Drive. מחזיר סיכום, או null אם אין שם שום דבר חדש
+  async function takeRemote(got, manual, folderId) {
+    var data = got.data;
+    if (got.same || !data || (data.rev && sync.base && data.rev === sync.base.rev)) return null;
+    if (data.rev && sync.pending && data.rev === sync.pending.rev) { // ההעלאה הקודמת הצליחה, רק האישור לא הגיע
+      sync = { base: sync.pending, prev: sync.base, at: Date.now(), daily: sync.daily, keys: sync.keys };
+      saveSync();
+      return null;
+    }
+    var base = commonBase(data), answers = {}, copied = "", sideCopy = false, skewR = 0, remoteText = contentText(data);
+    if (got.file && got.file.modifiedTime && data.exportedAt) skewR = Date.parse(data.exportedAt) - Date.parse(got.file.modifiedTime);
+    for (;;) {
+      if (closed) throw new Error("cancel");
+      if (uiBusy(manual)) throw new Error("wait");
+      var local = readySnap(copyOf(backupData())), localText = contentText(local);
+      var both = !base || contentText(base) !== localText;
+      var opt = { answers: answers, now: Date.now() - (driveSkew || 0), badL: Math.abs(driveSkew || 0) > CLOCK_LIMIT, badR: Math.abs(skewR) > CLOCK_LIMIT,
+        nameL: device.name, nameR: remoteName(data) };
+      var plan = mergeData(base, local, data, opt), result = contentText(plan.data);
+      // לפני מיזוג אמיתי נשמר גם ב-Drive עותק של הקובץ שעומד להתחלף. מהתשובה של Google לומדים גם אם השעון כאן נכון
+      if (both && got.text && !sideCopy && (plan.usedTime || result !== remoteText)) {
+        await driveWrite(stampedName("גיבוי-לפני-סנכרון-"), folderId, got.text);
+        sideCopy = true;
+        continue;
+      }
+      if (plan.questions.length) {
+        if (!manual) throw new Error("decision");
+        await askQuestions(plan.questions, answers, local, data);
+        continue;
+      }
+      if (copied !== localText && (result !== localText || (both && result !== remoteText))) {
+        keepCopies(both ? "merge" : "load", local, data);
+        await saved();
+        copied = localText;
+        continue;
+      }
+      applyMerged(plan.data);
+      sync = { base: data.rev ? data : null, prev: sync.base, at: Date.now(), daily: sync.daily, keys: sync.keys };
+      saveSync();
+      redrawAll();
+      return Object.assign(plan, { both: both });
+    }
+  }
+  function remoteName(d) {
+    var n = (d.device && d.device.name) || "המכשיר השני";
+    return n === device.name && !(d.device && d.device.id === device.id) ? n + " השני" : n;
+  }
+
+  async function driveSync(manual) {
+    var folderId = (await driveFind(DRIVE_FOLDER)) || (await driveCreate(DRIVE_FOLDER, "application/vnd.google-apps.folder"));
+    var report = null;
+    for (var round = 0; round < 6; round++) {
+      var got = await readSync(folderId, manual);
+      if (!got.data && !got.same && !clients.length && !sync.base) throw new Error("nothing");
+      setDriveStatus("מסנכרן...", false);
+      report = (await takeRemote(got, manual, folderId)) || report;
+      if ((got.same || (got.data && got.text)) && sync.base && !syncDirty()) {
+        await saved();
+        sync.at = Date.now(); // לא נכתב לדיסק בכל בדיקה, כדי לא להצפין שוב את כל העותק
+        return report;
+      }
+
+      // מזהה הגרסה מתחלף בכל העלאה. העותק קפוא, כדי ששינוי שנעשה בזמן ההעלאה לא ייחשב כאילו כבר סונכרן
+      var known = [];
+      [got.data, sync.base].forEach(function (s) { if (s && s.rev) known = known.concat(s.rev, s.history || []); });
+      if (got.same) known = [sync.base.rev].concat(sync.base.history || []);
+      var snap = readySnap(copyOf(Object.assign(backupData(), { rev: newKeyId(), device: device,
+        history: known.filter(function (x, i) { return known.indexOf(x) === i; }).slice(0, 200) })));
+      sync.pending = snap;
+      saveSync();
+      await saved();
+      var keys = keysMark(vaultInfo), text = await sealBackup(snap);
+      if (sync.daily !== todayStamp()) {
+        await driveWrite(backupName(), folderId, text);
+        sync.daily = todayStamp();
+      }
+      // ממש לפני ההעלאה: אם מכשיר אחר העלה בינתיים, מתחילים מחדש עם הגרסה שלו
+      var now = await syncFile(folderId), sameFile = !!now && !!got.file && now.id === got.file.id;
+      if (now && !(sameFile && now.md5Checksum && now.md5Checksum === got.file.md5Checksum) &&
+        (got.same || (await driveRead(now.id)) !== (got.fileText || ""))) continue;
+
+      var id = now ? now.id : await driveCreate(DRIVE_SYNC_FILE, "application/octet-stream", folderId);
+      var sent = await (await driveFetch("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media&fields=md5Checksum,modifiedTime",
+        { method: "PATCH", headers: { "Content-Type": "application/octet-stream" }, body: text })).json();
+      if (sent.modifiedTime) driveSkew = Date.now() - Date.parse(sent.modifiedTime);
+      driveSeen = { id: id };
+      var back = await driveRead(id);
+      if (back !== text) {
+        var valid = false;
+        try { valid = isBackupV2(JSON.parse(back)); } catch (err) {}
+        if (valid) continue; // מכשיר אחר העלה באותו רגע. ממזגים גם אותו
+        throw new Error("mismatch");
+      }
+      driveSeen = { id: id, md5: sent.md5Checksum, rev: snap.rev };
+      sync = { base: snap, prev: sync.base, at: Date.now(), daily: sync.daily, keys: keys }; // רק אחרי שההעלאה אומתה
+      saveSync();
+      await saved();
+      setTimeout(function () { runSync({}); }, 5000); // בדיקה נוספת, למקרה שמכשיר אחר העלה באותן שניות
+      return Object.assign({ here: {}, there: {}, replaced: 0, joined: 0 }, report, { uploaded: true });
+    }
+    throw new Error("busy");
+  }
+
+  // ----- שאלות: רק מה שאי אפשר להכריע לבד -----
+  function entityObj(e, d) {
+    var p = e.split(":"), c = byId(d.clients, p[1]);
+    return !c || p[0] === "client" ? c : p[0] === "visit" ? byId(c.visits, p[2]) : byId(c.complaints.concat(c.goals), p[2]);
+  }
+  function entityName(e, d) {
+    var p = e.split(":"), c = byId(d.clients, p[1]), x = entityObj(e, d);
+    if (!c) return "לקוח שנמחק";
+    return displayName(c.fullName) + (!x || p[0] === "client" ? "" : p[0] === "visit" ? " · ביקור " + fmtDate(x.date) + " " + (x.time || "") : " · " + x.text);
+  }
+  function unitLabel(e, u, d) {
+    var kind = e.split(":")[0], m = u.match(/^log\/values\/(.+)$/), item = m && entityObj("item:" + e.split(":")[1] + ":" + m[1], d);
+    return item ? "מצב של " + item.text : fieldLabel(kind, u);
+  }
+  function showValue(v) {
+    var parts = v.paths.map(function (p) {
+      var k = p.keys[p.keys.length - 1], x = p.value;
+      if (x === null || x === "" || /^(id|cardId|counted|dateRepaired|archivedAt|createdAt)$/.test(k)) return "";
+      if (k === "status") return STATUS_LABELS[x] || String(x);
+      if (k === "date") return fmtDate(x);
+      if (k === "archived") return x ? "בארכיון" : "";
+      if (isObj(x)) return "to" in x ? String(x.to) : Object.keys(x).map(function (n) { return String(x[n]); }).join(" ");
+      if (Array.isArray(x)) return x.map(function (y) { return isObj(y) ? (y.time ? DAYS[y.day] + " " + y.time : "") : String(y); }).filter(Boolean).join(", ");
+      if (typeof x === "boolean") return k === "paid" ? (x ? "שולם" : "לא שולם") : x ? "כן" : "לא";
+      return k === "size" ? x + " כניסות" : k === "price" ? x + " ₪" : String(x);
+    }).filter(Boolean).join(" · ");
+    return parts ? (parts.length > 160 ? parts.slice(0, 160) + "..." : parts) : "ריק";
+  }
+  function whoWhen(v) { return v.device + ", " + (v.at ? shortTime(v.at) : "זמן לא ידוע"); }
+
+  async function askQuestions(list, answers, local, remote) {
+    for (var i = 0; i < list.length; i++) {
+      if (own(answers, list[i].id)) continue; // כבר נענתה יחד עם אחרות
+      var q = list[i], d = q.side === "r" ? remote : local, head = "נדרשת החלטה" + (list.length > 1 ? " (" + (i + 1) + " מתוך " + list.length + ")" : ""), r;
+      if (q.kind === "mass") {
+        var where = q.side === "l" ? "ב-Drive נמחקו " : "במכשיר הזה נמחקו ";
+        r = await askForm({ title: head, text: where + q.count + " מתוך " + q.total + " לקוחות" + (q.side === "l" ? ", והם עדיין קיימים במכשיר הזה." : ", והם עדיין קיימים ב-Drive.") + " זו יכולה להיות תקלה. מה לעשות?",
+          buttons: [{ label: "השאר את הלקוחות" }, { label: "מחק אותם בכל המקומות", cls: "danger" }, { label: "החלט אחר כך", cls: "secondary" }] });
+        if (r.index === 2) throw new Error("later");
+        answers[q.id] = r.index === 1 ? "delete" : "keep";
+      } else if (q.kind === "delete") {
+        var what = q.what === "client" ? "הלקוח" : q.what === "visit" ? "הביקור" : "התלונה או המטרה";
+        r = await askForm({ title: head, text: entityName(q.e, d) + ": " + what + (q.side === "l" ? " נמחק ב" + remoteName(remote) + ", אבל השתנה במכשיר הזה." : " נמחק במכשיר הזה, אבל השתנה ב" + remoteName(remote) + ".") + " מה לעשות?",
+          buttons: [{ label: "השאר" }, { label: "מחק", cls: "danger" }, { label: "החלט אחר כך", cls: "secondary" }] });
+        if (r.index === 2) throw new Error("later");
+        answers[q.id] = r.index === 1 ? "delete" : "keep";
+      } else {
+        var rest = list.slice(i).filter(function (x) { return x.kind === "field"; });
+        var buttons = [{ label: "המכשיר הזה: " + showValue(q.l) }, { label: q.r.device + ": " + showValue(q.r) }, { label: "החלט אחר כך", cls: "secondary" }];
+        if (rest.length > 1) buttons.push({ label: "המכשיר הזה, בכל " + rest.length + " השאלות", cls: "secondary" }, { label: q.r.device + ", בכל " + rest.length + " השאלות", cls: "secondary" });
+        r = await askForm({ title: head, text: entityName(q.e, local) + ": " + unitLabel(q.e, q.u, local) + " שונה בשני המכשירים, ואי אפשר לדעת בוודאות מה מאוחר יותר. המכשיר הזה: " + (q.l.at ? shortTime(q.l.at) : "זמן לא ידוע") +
+          ". " + q.r.device + ": " + (q.r.at ? shortTime(q.r.at) : "זמן לא ידוע") + ". מה נכון? הערך השני יישמר בהיסטוריה.", buttons: buttons });
+        if (r.index === 2) throw new Error("later");
+        (r.index > 2 ? rest : [q]).forEach(function (x) { answers[x.id] = r.index === 1 || r.index === 4 ? "r" : "l"; });
+      }
+    }
+  }
+
+  function reportText(r) {
+    function side(d, where) {
+      var p = [];
+      if (d.added) p.push("נוספו " + d.added);
+      if (d.changed) p.push("עודכנו " + d.changed);
+      if (d.removed) p.push("נמחקו " + d.removed);
+      return p.length ? where + " " + p.join(", ") + " לקוחות." : "";
+    }
+    return [r.here && side(r.here, "במכשיר"), r.there && side(r.there, "ב-Drive"),
+      r.replaced ? "שדות שהשתנו בשני המכשירים: " + r.replaced + " (הערך שלא נבחר נשמר בהיסטוריה)." : "", r.joined ? "טקסטים שאוחדו וצריכים בדיקה: " + r.joined + "." : ""].filter(Boolean).join(" ");
+  }
+
+  // opt.manual: המשתמש לחץ, ולכן מותר להציג שאלות. opt.connect: מותר לפתוח את חלון ההתחברות של Google
+  async function runSync(opt) {
+    if (closed) return;
+    if (location.protocol === "file:") { if (opt.manual) setDriveStatus("ההתחברות עובדת רק מהכתובת באינטרנט, לא מקובץ שנפתח מהמחשב.", true); return; }
+    if (driveBusy) { syncAgain = true; return; }
+    if (!opt.manual && !syncOn()) return;
+    if (!opt.connect && !tokenOk()) { drawSyncBar(); return; }
+    driveBusy = true;
+    clearTimeout(syncTimer);
+    drawSyncBar();
+    try {
+      if (opt.connect) await driveConnect();
+      if (opt.manual) setDriveStatus("בודק מה יש ב-Drive...", false);
+      var mail = opt.connect ? await driveAccount() : "";
+      var r = await driveSync(!!opt.manual);
+      if (closed) return;
+      syncProblem = "";
+      var text = r ? reportText(r) : "";
+      if (r && (r.replaced || r.joined || (r.here && (r.here.added || r.here.changed || r.here.removed)))) syncNote = text;
+      setDriveStatus("הסנכרון הצליח ב-" + new Date().toLocaleString("he-IL") + (mail ? " בחשבון " + mail : "") + ". " + (text || (r && r.uploaded ? "השינויים הועלו." : "לא היה מה לעדכן.")) + " סך הכל לקוחות: " + clients.length + ".", false);
+    } catch (err) {
+      if (closed) return;
+      var m = (err && err.message) || "";
+      if (m === "http 401") { driveToken = ""; window.driveKeep = null; }
+      syncProblem = m === "wait" || m === "offline" ? m : /^(decision|later|damaged|password|cancel)$/.test(m) ? "decision"
+        : m === "http 401" || /^(popup|access_denied|scope|script)/.test(m) ? "login" : "error";
+      if (m === "cancel") setDriveStatus("בוטל. שום דבר לא השתנה ב-Drive.", false);
+      else setDriveStatus(driveErrorText(err), true);
+    } finally {
+      driveBusy = false;
+      drawSyncBar();
+      if (document.getElementById("syncBox").open) renderSyncHistory();
+    }
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
+  }
+
+  // אחרי כל שינוי: מציירים את המצב מיד, ומעלים אחרי כמה שניות שקטות
+  function scheduleSync() {
+    if (!syncReady || closed || !syncOn()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      drawSyncBar();
+      syncTimer = setTimeout(function () { if (syncDirty()) runSync({}); }, 4000);
+    }, 400);
+  }
+
+  function drawSyncBar() {
+    var bar = document.getElementById("syncBar");
+    bar.innerHTML = "";
+    bar.classList.toggle("hidden", !syncOn());
+    if (!syncOn() || closed) return;
+    var dirty = syncDirty(), offline = navigator.onLine === false || syncProblem === "offline";
+    var decide = syncProblem === "decision", at = sync.at ? shortTime(sync.at) : "";
+    var text = decide ? "⚠ נדרשת החלטה" : dirty ? "⚠ יש שינויים שלא הועלו" : syncProblem === "wait" ? "⚠ יש עדכון ב-Drive שעוד לא נטען" : "✓ מסונכרן";
+    text += (decide || dirty || syncProblem === "wait" ? " · סנכרון אחרון " : " · נבדק ") + at;
+    if (driveBusy) text += " · מסנכרן...";
+    else if (syncProblem === "wait") text += " · העדכון יצורף אחרי שתסיים לערוך";
+    else if (offline) text += " · אין חיבור. אפשר להמשיך לעבוד, ואל תסגור את הדף";
+    else if (!tokenOk()) text += " · לא מחובר ל-Drive";
+    else if (syncProblem === "error") text += " · הניסיון האחרון נכשל (הגדרות ← סנכרון)";
+    bar.className = "backup-bar" + (decide || dirty ? " sync-bad" : "");
+    bar.appendChild(document.createTextNode(text));
+    function add(label, run) {
+      var b = mk("button", label);
+      b.type = "button";
+      b.onclick = run;
+      bar.appendChild(b);
+    }
+    if (!driveBusy && syncProblem !== "wait") {
+      if (decide) add("פתור עכשיו", function () { runSync({ manual: true, connect: true }); });
+      else if (!tokenOk()) add("התחבר וסנכרן", function () { runSync({ manual: true, connect: true }); });
+      else if (dirty || offline) add("סנכרן עכשיו", function () { runSync({ manual: true, connect: true }); });
+    }
+    var open = conflicts.filter(function (x) { return !x.done; }).length;
+    if (open) add("לבדיקה (" + open + ")", openSyncHistory);
+    if (syncNote) {
+      bar.appendChild(mk("div", "הסנכרון האחרון: " + syncNote));
+      add("הבנתי", function () { syncNote = ""; drawSyncBar(); });
+    }
+  }
+
+  // ----- היסטוריית התנגשויות ועותקים -----
+  function openSyncHistory() {
+    if (!formBox.classList.contains("hidden") || visitLogOpen) return;
+    if (currentClient) closeClientScreen();
+    document.getElementById("settingsPanel").classList.remove("hidden");
+    document.getElementById("syncBox").open = true;
+    renderSyncHistory();
+    document.getElementById("syncHistory").scrollIntoView();
+  }
+  function saveConflicts() { saveJSON(CONFLICT_KEY, conflicts); scheduleSync(); drawSyncBar(); renderSyncHistory(); }
+
+  // מחזיר ערך קודם. הערך שהיה עכשיו נשמר במקומו, כך שאפשר גם להתחרט
+  function restoreValue(x, i) {
+    if (uiBusy(true)) { setDriveStatus("סיים קודם את העריכה הפתוחה.", true); return; }
+    var obj = entityObj(x.e, { clients: clients }), kind = x.e.split(":")[0];
+    if (!obj) { setDriveStatus("הביקור או התלונה כבר לא קיימים.", true); return; }
+    var now = own(unitsOf(obj, kind), x.u) || { paths: [] };
+    var current = { device: device.name, at: Date.now(), paths: now.paths.map(function (p) { return { keys: p.keys, value: copyOf(p.value) }; }) };
+    now.paths.forEach(function (p) { dropPath(obj, p.keys); });
+    x.values[i].paths.forEach(function (p) { putPath(obj, p.keys, p.value); });
+    x.values[i] = current;
+    x.done = true;
+    x.touched = Math.max(Date.now(), x.touched + 1);
+    syncCurrentFromLogs(byId(clients, x.e.split(":")[1]));
+    saveClients();
+    saveConflicts();
+    render();
+  }
+  async function restoreCopy(d, title) {
+    if (uiBusy(true)) { setDriveStatus("סיים קודם את העריכה הפתוחה.", true); return; }
+    var r = await askForm({ title: "חזרה לעותק קודם", text: title + ", " + d.clients.length + " לקוחות. כל הלקוחות והרשימות יחזרו למה שהיו בעותק הזה, גם במכשירים האחרים אחרי הסנכרון. המצב של עכשיו יישמר כעותק.",
+      buttons: [{ label: "ביטול" }, { label: "חזור לעותק הזה", cls: "danger" }] });
+    if (r.index !== 1) return;
+    var now = copyOf(backupData());
+    keepCopies("merge", now, d);
+    replaceData(d);
+    saveAllData(); // נרשם כשינוי רגיל, עם הזמן של עכשיו
+    redrawAll();
+    renderSyncHistory();
+  }
+
+  function renderSyncHistory() {
+    var box = document.getElementById("syncHistory");
+    box.innerHTML = "";
+    function button(row, label, run) { var b = mk("button", label, "secondary"); b.type = "button"; b.onclick = run; row.appendChild(b); }
+    var here = { clients: clients };
+    box.appendChild(mk("strong", "היסטוריית התנגשויות"));
+    if (!conflicts.length) box.appendChild(mk("p", "עוד לא היו התנגשויות.", "empty"));
+    conflicts.slice().sort(function (a, b) { return a.done - b.done || b.at - a.at; }).slice(0, 50).forEach(function (x) {
+      var row = mk("div", undefined, "conflict" + (x.done ? " done" : ""));
+      row.appendChild(mk("div", (x.done ? "✓ " : "● ") + shortTime(x.at) + " · " + entityName(x.e, here) + " · " + unitLabel(x.e, x.u, here)));
+      var obj = entityObj(x.e, here), cur = obj && own(unitsOf(obj, x.e.split(":")[0]), x.u);
+      if (x.type === "text") row.appendChild(mk("div", "שני הטקסטים נשמרו זה מתחת לזה. כדאי לקרוא ולערוך."));
+      else row.appendChild(mk("div", "עכשיו: " + showValue(cur || { paths: [] })));
+      x.values.forEach(function (v, i) {
+        row.appendChild(mk("div", "קודם (" + whoWhen(v) + "): " + showValue(v)));
+        if (obj) button(row, x.values.length > 1 ? "השאר רק את הטקסט הזה" : "החזר את הערך הזה", function () { restoreValue(x, i); });
+      });
+      var c = byId(clients, x.e.split(":")[1]);
+      if (c) button(row, "פתח לקוח", function () { openClientCard(c); });
+      if (!x.done) button(row, "בדקתי", function () { x.done = true; x.touched = Math.max(Date.now(), x.touched + 1); saveConflicts(); });
+      box.appendChild(row);
+    });
+    box.appendChild(mk("strong", "עותקים מלפני סנכרון"));
+    var copies = loadJSON(SAFE_KEY, []).reverse();
+    if (!copies.length) box.appendChild(mk("p", "עוד אין עותקים.", "empty"));
+    copies.forEach(function (x) {
+      var row = mk("div", undefined, "conflict"), when = (x.kind === "merge" ? "לפני מיזוג, " : "לפני טעינה, ") + shortTime(x.at);
+      row.appendChild(mk("div", when));
+      button(row, "גרסת המכשיר (" + x.local.clients.length + " לקוחות)", function () { restoreCopy(x.local, when + ", גרסת המכשיר"); });
+      button(row, "הגרסה השנייה (" + x.remote.clients.length + " לקוחות)", function () { restoreCopy(x.remote, when + ", הגרסה השנייה"); });
+      box.appendChild(row);
+    });
+  }
+  document.getElementById("syncBox").addEventListener("toggle", function () { if (this.open) renderSyncHistory(); });
+  document.getElementById("deviceName").onchange = function () {
+    device.name = this.value.trim() || defaultDeviceName();
+    this.value = device.name;
+    saveJSON(DEVICE_KEY, device);
+  };
+  function defaultDeviceName() { return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? "טלפון" : "מחשב"; }
+
+  // בפתיחה: מתחברים מתוך הלחיצה שפתחה את הנעילה, ובודקים מה יש ב-Drive
+  function startSync() {
+    sync = loadJSON(BASE_KEY, null) || {};
+    if (sync.data) sync = { base: sync.data, at: sync.at }; // מהגרסה הקודמת
+    ["base", "prev", "pending"].forEach(function (k) { if (sync[k]) readySnap(sync[k]); });
+    conflicts = loadJSON(CONFLICT_KEY, []);
+    device = loadJSON(DEVICE_KEY, null) || { id: uid(), name: defaultDeviceName() };
+    if (!vaultData[DEVICE_KEY]) saveJSON(DEVICE_KEY, device);
+    document.getElementById("deviceName").value = device.name;
+    syncReady = true;
+    drawSyncBar();
+    if (!syncOn()) return;
+    var clicked = navigator.userActivation && navigator.userActivation.isActive;
+    if (tokenOk() || (clicked && localStorage.getItem(DRIVE_ACCOUNT_KEY) && navigator.onLine !== false)) runSync({ connect: !tokenOk() });
+    var lastCheck = Date.now();
+    setInterval(function () {
+      if (document.visibilityState !== "visible" || driveBusy || closed) return;
+      if (Date.now() - lastCheck < (syncProblem === "wait" ? 5000 : 60000) || (syncProblem === "wait" && uiBusy())) return;
+      lastCheck = Date.now();
+      if (syncProblem !== "decision") runSync({});
+    }, 5000);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && syncReady && syncProblem !== "decision") runSync({}); });
+  window.addEventListener("online", function () { if (syncReady) runSync({}); });
+  window.addEventListener("offline", function () { if (syncReady) drawSyncBar(); });
 
   function driveErrorText(err) {
     var m = (err && err.message) || "";
+    if (m === "offline") return "אין חיבור ל-Drive. השינויים שמורים במכשיר, ויסונכרנו כשהחיבור יחזור.";
+    if (m === "wait") return "יש עדכון ב-Drive. סיים קודם את העריכה הפתוחה (שמור או סגור אותה), ואז סנכרן שוב.";
+    if (m === "decision" || m === "later") return "נדרשת החלטה שלך. שום דבר לא השתנה במכשיר או ב-Drive. לחץ \"סנכרן עכשיו\" כדי להחליט.";
+    if (m === "busy") return "מכשיר אחר מעלה שינויים באותו זמן. נסה שוב בעוד רגע.";
+    if (m === "local") return "שמירת העותק במכשיר נכשלה, ולכן הסנכרון נעצר. שום דבר לא נדרס.";
     if (m === "script") return "לא הצלחתי לטעון את רכיב ההתחברות של Google. בדוק את החיבור לאינטרנט ונסה שוב.";
     if (m === "popup_failed_to_open") return "הדפדפן חסם את חלון ההתחברות. לחץ שוב על הכפתור.";
     if (m === "popup_closed") return "חלון ההתחברות נסגר לפני שההתחברות הושלמה.";
@@ -3213,48 +4979,69 @@
     if (m === "scope") return "לא סומנה ההרשאה לקבצים ב-Drive. התחבר שוב וסמן אותה.";
     if (m.indexOf("http ") === 0) return "Google Drive החזיר שגיאה (קוד " + m.slice(5) + ").";
     if (m === "mismatch") return "הקובץ נכתב אבל התוכן שנקרא בחזרה שונה.";
-    if (m === "password") return "הסיסמה לא פותחת את הקובץ שב-Drive. שום דבר לא השתנה.";
-    if (m === "damaged") return "קובץ הסנכרון ב-Drive פגום או לא מוכר, ולכן לא הוחלף.";
-    return "ההתחברות ל-Drive נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.";
+    if (m === "password") return "הסיסמה או הקוד לא פותחים את הקובץ שב-Drive. שום דבר לא השתנה.";
+    if (m === "adopt") return "החלפת הסיסמה במכשיר נכשלה, והסיסמה הקודמת נשארה בתוקף. שום דבר לא השתנה ב-Drive.";
+    if (m === "nothing") return "אין עדיין לקוחות, לא במכשיר ולא ב-Drive.";
+    if (m === "damaged") return "קובץ הסנכרון ב-Drive פגום או לא מוכר. שום דבר לא השתנה.";
+    return "הסנכרון נכשל. הנתונים במכשיר לא נפגעו. נסה שוב.";
   }
 
-  async function driveConnect() {
-    if (driveToken && Date.now() < driveTokenUntil) return;
+  // שומר ומחזיר את המייל של החשבון המחובר, או "" אם Google לא מסר אותו
+  async function driveAccount() {
+    try {
+      var about = await (await driveFetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)")).json();
+      var mail = (about.user && about.user.emailAddress) || "";
+      if (mail) localStorage.setItem(DRIVE_ACCOUNT_KEY, mail);
+      return mail;
+    } catch (err) { return ""; }
+  }
+
+  async function driveConnect(choose) {
+    if (!choose && driveToken && Date.now() < driveTokenUntil) return;
     // כשהרכיב כבר טעון, חלון ההתחברות נפתח מיד מהלחיצה ופחות נחסם
     if (!googleReady()) { setDriveStatus("טוען את רכיב ההתחברות של Google...", false); await loadGoogleScript(); }
     setDriveStatus("ממתין להתחברות בחלון של Google...", false);
-    await askDriveToken();
+    await askDriveToken(choose);
   }
 
-  async function driveRun(work) {
+  async function driveRun(work, choose) {
     if (location.protocol === "file:") { setDriveStatus("ההתחברות עובדת רק מהכתובת באינטרנט, לא מקובץ שנפתח מהמחשב.", true); return; }
     if (driveBusy) return;
     driveBusy = true;
     try {
-      await driveConnect();
+      await driveConnect(choose);
       await work();
     } catch (err) {
       if (err && err.message === "cancel") setDriveStatus("בוטל. שום דבר לא השתנה ב-Drive.", false);
       else {
-        if (err && err.message === "http 401") driveToken = "";
+        if (err && err.message === "http 401") { driveToken = ""; window.driveKeep = null; }
         setDriveStatus(driveErrorText(err), true);
       }
     }
     driveBusy = false;
+    if (closed) return;
+    drawSyncBar();
+    runSync({});
   }
 
   document.getElementById("driveBtn").onclick = function () {
-    driveRun(async function () { setDriveStatus("התחברת ל-Drive.", false); });
+    driveRun(async function () {
+      var mail = await driveAccount();
+      setDriveStatus("התחברת ל-Drive" + (mail ? " בחשבון " + mail : "") + ".", false);
+    });
   };
 
-  document.getElementById("driveUploadBtn").onclick = function () {
-    if (clients.length === 0) { setDriveStatus("אין לקוחות במכשיר, ולכן לא מעלים כלום.", true); return; }
-    if (!window.crypto || !crypto.subtle) { setDriveStatus("הדפדפן הזה לא תומך בהצפנה.", true); return; }
+  document.getElementById("driveSwitchBtn").onclick = function () {
     driveRun(async function () {
-      setDriveStatus("בודק מה יש ב-Drive...", false);
-      var count = await driveUpload();
-      setDriveStatus("הועלו " + count + " לקוחות, מוצפנים, ב-" + new Date().toLocaleString("he-IL") + ".", false);
-    });
+      var mail = await driveAccount();
+      if (!mail) localStorage.removeItem(DRIVE_ACCOUNT_KEY);
+      setDriveStatus("מחובר" + (mail ? " לחשבון " + mail : "") + ". לחץ \"סנכרן עכשיו\", והשתמש באותו חשבון בכל המכשירים.", false);
+    }, true);
+  };
+
+  document.getElementById("driveSyncBtn").onclick = function () {
+    if (!window.crypto || !crypto.subtle) { setDriveStatus("הדפדפן הזה לא תומך בהצפנה.", true); return; }
+    runSync({ manual: true, connect: true });
   };
 
   // ================= הגדרות =================
@@ -3262,7 +5049,7 @@
   var defaultSettings = {
     title: "מעקב לקוחות – קליניקה", clinic: "", therapist: "",
     theme: "ירוק", mode: "light", font: "Arial", size: "16",
-    width: "700", spacing: "normal", privacy: false, waOffer: true, wa: null, remindDays: 2, remindDaily: true, myEmail: "", mailApp: "gmail", hideWaBtn: false, phoneCountry: "972"
+    width: "700", spacing: "normal", privacy: false, waOffer: true, wa: null, remindDays: 2, remindDaily: true, myEmail: "", mailApp: "gmail", hideWaBtn: false, phoneCountry: "972", lockMinutes: "10"
   };
   var settings = Object.assign({}, defaultSettings, loadJSON(SETTINGS_KEY, {}));
 
@@ -3321,6 +5108,7 @@
     document.getElementById("setWidth").value = settings.width;
     document.getElementById("setSpacing").value = settings.spacing;
     document.getElementById("setPrivacy").checked = !!settings.privacy;
+    document.getElementById("setLock").value = settings.lockMinutes;
     document.getElementById("setPhoneCountry").value = phoneCode();
   }
 
@@ -3365,7 +5153,7 @@
 
   [["setTitle", "title"], ["setClinic", "clinic"], ["setTherapist", "therapist"],
    ["setTheme", "theme"], ["setMode", "mode"], ["setFont", "font"], ["setSize", "size"],
-   ["setWidth", "width"], ["setSpacing", "spacing"]].forEach(function (pair) {
+   ["setWidth", "width"], ["setSpacing", "spacing"], ["setLock", "lockMinutes"]].forEach(function (pair) {
     var el = document.getElementById(pair[0]);
     var handler = function () { settings[pair[1]] = el.value; saveSettings(); applySettings(); };
     el.addEventListener("input", handler);
@@ -3443,8 +5231,8 @@
   };
 
   document.getElementById("resetSettingsBtn").onclick = function () {
-    // מדינת הטלפון לא מתאפסת: איפוס שלה היה משנה לאן נשלחות הודעות ללקוחות
-    settings = Object.assign({}, defaultSettings, { phoneCountry: phoneCode() });
+    // מדינת הטלפון לא מתאפסת: איפוס שלה היה משנה לאן נשלחות הודעות ללקוחות. גם זמן הנעילה נשאר כמו שבחרת
+    settings = Object.assign({}, defaultSettings, { phoneCountry: phoneCode(), lockMinutes: settings.lockMinutes });
     saveSettings();
     fillSettingsInputs();
     applySettings();
@@ -3498,18 +5286,12 @@
     var yes = await confirmTyped("מחיקת כל הנתונים",
       "הפעולה מוחקת מהדפדפן את כל הלקוחות, הטיוטות ורשימת המצבים שהוספת, ואי אפשר לבטל אותה. אם לא ייצאת גיבוי, הנתונים יאבדו לצמיתות.", "מחק");
     if (!yes) return;
-    try {
-      localStorage.removeItem(CLIENTS_KEY);
-      localStorage.removeItem(DRAFT_KEY);
-      localStorage.removeItem(TRIGGERS_KEY);
-      localStorage.removeItem(EX_KEY);
-      localStorage.removeItem(TREAT_KEY);
-      localStorage.removeItem(CAPTIONS_KEY);
-      localStorage.removeItem(SENS_KEY);
-      localStorage.removeItem(EX_CATS_KEY);
-      localStorage.removeItem(LOADS_KEY);
-      localStorage.removeItem(EX_BASE_KEY);
-    } catch (err) {}
+    [CLIENTS_KEY, DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, TRIGGERS_KEY, EX_KEY, TREAT_KEY, CAPTIONS_KEY, SENS_KEY, EX_CATS_KEY, LOADS_KEY, EX_BASE_KEY]
+      .forEach(function (k) { vaultPut(k, null); });
+    await vaultIdle();
+    if (Object.keys(vaultFailed).length) return; // המחיקה נכשלה, וכבר הוצגה הודעה
+    syncReady = false; // מה שנמחק מהמכשיר כבר לא "שינוי שלא הועלה"
+    clearTimeout(syncTimer);
     location.reload();
   };
 
@@ -4055,11 +5837,26 @@
     });
     return fixed;
   }
+  // מזהה קבוע לכל תלונה ומטרה. לישנות המזהה הוא המיקום שלהן, שבו השתמש גם התיעוד בביקורים,
+  // וכך כל המכשירים נותנים לאותה תלונה אותו מזהה והתיעוד הקיים ממשיך להתאים
+  function ensureItemIds(c) {
+    var used = {}, changed = false;
+    c.complaints.concat(c.goals).forEach(function (x) { if (x.id) used["#" + x.id] = true; });
+    [["c", c.complaints], ["g", c.goals]].forEach(function (p) {
+      p[1].forEach(function (x, i) {
+        if (x.id) return;
+        x.id = used["#" + p[0] + i] ? uid() : p[0] + i;
+        changed = true;
+      });
+    });
+    return changed;
+  }
   function ensureIds() {
     var changed = false;
     clients.forEach(function (c) {
       if (!c.id) { c.id = uid(); changed = true; }
       if (sanitizeClient(c) > 0) changed = true;
+      if (ensureItemIds(c)) changed = true;
     });
     if (changed) saveJSON(CLIENTS_KEY, clients);
   }
@@ -5032,9 +6829,9 @@
   // התלונות והמטרות שיש להן מדידה
   function logItems(c) {
     var out = [];
-    (c.complaints || []).forEach(function (cl, i) { out.push({ key: "c" + i, cl: cl }); });
-    (c.goals || []).forEach(function (g, i) {
-      if (!(g.start === "" && g.goal === "")) out.push({ key: "g" + i, cl: g });
+    (c.complaints || []).forEach(function (cl) { out.push({ key: cl.id, cl: cl }); });
+    (c.goals || []).forEach(function (g) {
+      if (!(g.start === "" && g.goal === "")) out.push({ key: g.id, cl: g });
     });
     return out;
   }
@@ -5098,6 +6895,7 @@
         spoken = spoken.trim();
         textarea.value = base && spoken ? base + " " + spoken : base + spoken;
         textarea.scrollTop = textarea.scrollHeight;
+        textarea.dispatchEvent(new Event("input", { bubbles: true })); // נחשב כשינוי, כדי שיישמר בטיוטה
       };
       rec.onerror = function (e) {
         msg.textContent = e.error === "not-allowed" ? "אין הרשאה למיקרופון." :
@@ -5115,12 +6913,14 @@
   }
 
   // פותח את מסך התיעוד. אם נשמר וקיימים תרגילים, מציע ללקוח הודעה עם תוכנית התרגילים
-  async function askVisitLog(c, v) {
+  // how: איך נפתח הביקור (נוצר עכשיו, או היה מתוזמן), וגם טיוטה שיש לשחזר, אם יש
+  async function askVisitLog(c, v, how) {
     if (!(await requireConsent(c))) return false;
     var before = v.log ? homePlanSig(v) : "[]";
-    var saved = await askVisitLogRaw(c, v);
+    var saved = await askVisitLogRaw(c, v, how || {});
+    if (saved) saveClients();
+    dropJSON(LOG_DRAFT_KEY); // רק אחרי שהתיעוד עצמו נשמר
     if (saved) {
-      saveClients();
       // ללקוח נשלחים רק תרגילי הבית, ורק כשהם או המינון שלהם השתנו (לא בכל עריכה קטנה)
       var after = homePlanSig(v);
       if (givenBy(v, "home").length && after !== before) await offerWhatsApp(c, "exercises", { v: v });
@@ -5128,13 +6928,16 @@
     return saved;
   }
 
-  function askVisitLogRaw(c, v) {
+  var openLog = null; // מסך התיעוד הפתוח: { save: שמירת טיוטה, stop: עצירת הכתבה }
+
+  function askVisitLogRaw(c, v, how) {
     return new Promise(function (resolveRaw) {
       visitLogOpen = true;
       visitLogDirty = false;
-      var resolve = function (val) { visitLogOpen = false; visitLogDirty = false; resolveRaw(val); };
+      var resolve = function (val) { visitLogOpen = false; visitLogDirty = false; openLog = null; resolveRaw(val); };
       var dictations = [];
-      var old = v.log || { treatments: [], notes: "", next: "", values: {} };
+      var draft = how.draft || null;
+      var old = draft || v.log || { treatments: [], notes: "", next: "", values: {} };
       var treatments = old.treatments.slice();
       var vals = {};
       var items = logItems(c);
@@ -5246,7 +7049,7 @@
         return { reps: last.d.reps || "", sets: last.d.sets || "", perDay: last.d.perDay || "", loads: (last.d.loads || []).slice() };
       }
       var where = {};
-      given.forEach(function (n) { where[n] = exWhere(v, n).slice(); });
+      given.forEach(function (n) { where[n] = (draft ? draft.where[n] || ["home"] : exWhere(v, n)).slice(); });
       var done = {};
       c.exercises = c.exercises || [];
 
@@ -5258,7 +7061,7 @@
       });
       // תוצאות בדיקת תרגילי הבית נשמרות בביקור שבו ניתנו התרגילים (כך הן גם מופיעות בכרטיס)
       Object.keys(old.done || {}).forEach(function (k) { done[k] = old.done[k]; });
-      if (prevVisit && prevVisit.log.checked) Object.keys(prevVisit.log.checked).forEach(function (k) { done[k] = prevVisit.log.checked[k]; });
+      if (!draft && prevVisit && prevVisit.log.checked) Object.keys(prevVisit.log.checked).forEach(function (k) { done[k] = prevVisit.log.checked[k]; });
       var prevHome = prevVisit ? givenBy(prevVisit, "home") : [];
       modalBox = screen.addSection("תרגילים", "ex", true);
       if (prevVisit && prevHome.length) {
@@ -5529,7 +7332,7 @@
       // תמונות: קישורים לתמונות בענן (גוגל או מיקרוסופט), כיתוב בכפתורי בחירה
       var photos = (old.photos || []).map(function (p) { return { url: p.url, caption: p.caption }; });
       var captionOptions = baseCaptions.concat(customCaptions);
-      var capSel = "";
+      var capSel = (draft && draft.cap) || "";
       modalBox = screen.addSection("תמונות (קישורים)", "photos", photos.length > 0);
       modalBox.appendChild(mk("div", "ודא שהקישור פרטי ולא \"כל מי שיש לו קישור\".", "empty"));
       var photoList = mk("div");
@@ -5540,6 +7343,7 @@
       urlInp.type = "text";
       urlInp.placeholder = "הדבק כאן קישור מגוגל דרייב או OneDrive";
       urlInp.dir = "ltr";
+      urlInp.value = (draft && draft.url) || "";
       modalBox.appendChild(urlInp);
       var photoMsg = mk("div", "", "modal-error");
       var addPhoto = mk("button", "הוסף קישור", "secondary");
@@ -5688,6 +7492,25 @@
       }
       drawNext();
 
+      // טיוטה מוצפנת של כל מה שמולא במסך. אם שום דבר לא השתנה, לא נשארת טיוטה
+      function logState() {
+        var values = {};
+        items.forEach(function (item) {
+          if (vals[item.key] !== "") values[item.key] = { from: item.from === undefined ? "" : item.from, to: vals[item.key] };
+        });
+        return { treatments: treatments, values: values, given: given, where: where, dose: dose, done: done,
+          sleep: { positions: positions, quality: sl.quality, stress: sl.stress }, photos: photos, url: urlInp.value, cap: capSel,
+          notes: notes.value, next: next.value };
+      }
+      var untouched = draft ? "" : JSON.stringify(logState());
+      function saveLogDraft() {
+        var state = logState();
+        if (JSON.stringify(state) === untouched) { dropJSON(LOG_DRAFT_KEY); return; }
+        saveJSON(LOG_DRAFT_KEY, { clientId: c.id, visitId: v.id, visit: how.created ? v : null, created: !!how.created,
+          wasScheduled: !!how.wasScheduled, savedAt: Date.now(), state: state });
+      }
+      openLog = { save: saveLogDraft, stop: function () { dictations.forEach(function (s) { s(); }); } };
+
       var save = function () {
         if (!tryAddPhoto()) { var ph = document.getElementById("logScreen").querySelector(".modal-error"); if (ph) ph.scrollIntoView({ block: "center" }); return; }
         var values = {};
@@ -5735,7 +7558,11 @@
       screen.setFilled("photos", function () { return photos.length > 0; });
       screen.setFilled("notes", function () { return notes.value.trim() !== "" || next.value.trim() !== ""; });
       screen.setFilled("next", function () { return !!nextVisitItem(c); });
-      screen.bind(save, cancel);
+      screen.bind(save, cancel, saveLogDraft);
+      if (draft) {
+        screen.main.insertBefore(mk("div", "שוחזרה טיוטה שעוד לא נשמרה, מ-" + new Date(how.savedAt).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + ". כדי לשמור אותה לחץ \"שמור וחזור\".", "care-remind"), screen.main.firstChild);
+        visitLogDirty = true;
+      }
       screen.open();
     });
   }
@@ -5760,6 +7587,7 @@
     actions.appendChild(saveTop);
     actions.appendChild(cancelTop);
     head.appendChild(actions);
+    head.appendChild(lockBtn());
     root.appendChild(head);
 
     var body = mk("div", undefined, "log-body");
@@ -5836,11 +7664,11 @@
           s.chip.classList.toggle("done", f);
         });
       },
-      bind: function (save, cancel) {
+      bind: function (save, cancel, onTouch) {
         saveTop.onclick = save; saveBottom.onclick = save;
         cancelTop.onclick = cancel; cancelBottom.onclick = cancel;
         root.onkeydown = function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); } };
-        var touched = function () { if (visitLogOpen) visitLogDirty = true; api.refresh(); };
+        var touched = function () { if (!visitLogOpen) return; visitLogDirty = true; api.refresh(); onTouch(); };
         root.onclick = touched;
         root.oninput = touched;
       },
@@ -6086,11 +7914,19 @@
   }
 
   // פותח תיעוד לביקור של היום: מוצא או יוצר את הביקור, ואם מבטלים מחזיר למצב הקודם
-  async function startTodayLog(c) {
+  // d: טיוטה לשחזור אחרי נעילה, לכל ביקור שתועד ולא רק של היום
+  async function startTodayLog(c, d) {
     if (!(await requireConsent(c))) return;
     var today = isoDate(new Date());
-    var v = (c.visits || []).filter(function (x) { return x.date === today && (x.status === "arrived" || x.status === "scheduled"); })[0];
-    var created = false, wasScheduled = false;
+    var v = (c.visits || []).filter(function (x) {
+      return d ? x.id === d.visitId : x.date === today && (x.status === "arrived" || x.status === "scheduled");
+    })[0];
+    var created = !!d && d.created, wasScheduled = !!d && d.wasScheduled;
+    if (!v && d) {
+      if (!d.visit) { dropJSON(LOG_DRAFT_KEY); return; } // הביקור נמחק
+      v = d.visit;
+      c.visits.push(v);
+    }
     if (!v) {
       var n = new Date();
       var pay = c.schedule && c.schedule.payType ? c.schedule.payType : (c.card ? "כרטיסייה" : "בודד");
@@ -6101,7 +7937,7 @@
       created = true;
     }
     if (v.status === "scheduled") { wasScheduled = true; applyArrival(c, v); }
-    var saved = await askVisitLog(c, v);
+    var saved = await askVisitLog(c, v, { created: created, wasScheduled: wasScheduled, draft: d && d.state, savedAt: d && d.savedAt });
     if (!saved) {
       if (created) c.visits.splice(c.visits.indexOf(v), 1);
       else if (wasScheduled) { v.status = "scheduled"; v.counted = false; delete v.cardId; }
@@ -6770,6 +8606,7 @@
     }
     more.appendChild(menu);
     acts.appendChild(more);
+    acts.appendChild(lockBtn());
     bar.appendChild(acts);
     root.appendChild(bar);
 
@@ -6843,8 +8680,8 @@
     }
     panes.exercises.appendChild(exT);
     panes.photos.appendChild(photosT);
-    if (isPatient(c)) (c.complaints || []).forEach(function (cl, i) { panes.progress.appendChild(buildComplaintView(cl, c, "c" + i)); });
-    if (isTrainee(c)) (c.goals || []).forEach(function (g, i) { panes.progress.appendChild(buildGoalView(g, c, "g" + i)); });
+    if (isPatient(c)) (c.complaints || []).forEach(function (cl) { panes.progress.appendChild(buildComplaintView(cl, c, cl.id)); });
+    if (isTrainee(c)) (c.goals || []).forEach(function (g) { panes.progress.appendChild(buildGoalView(g, c, g.id)); });
     if (!panes.progress.firstChild) panes.progress.appendChild(mk("p", "עוד לא הוזנו תלונות או מטרות עם מדידה.", "empty"));
     panes.progress.appendChild(progT);
     buildVisitsPane(c, { visits: visitsT, pay: payT, ex: exT, photos: photosT, progress: progT });
@@ -6968,6 +8805,7 @@
   });
 
   ensureIds();
+  startTracking(); // אחרי הוספת המזהים, כדי שההמרה עצמה לא תירשם כשינוי
   initAutoBackup();
 
   // Esc סוגר את המסך העליון שפתוח: טופס, ואם אין אז מסך הלקוח
@@ -7028,8 +8866,12 @@
     renderToday();
     armDueTimer();
   }
-  runCheck();
+  resumeDrafts();
+  setTimeout(runCheck, 0); // אחרי שמסך התיעוד המשוחזר כבר פתוח, כדי ששאלות על ביקורים לא יקפצו מעליו
   setInterval(runCheck, 60000);
+  startSync();
+}
+vaultBoot(startApp);
 </script>
 </body>
 </html>
