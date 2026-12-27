@@ -434,6 +434,9 @@
   .diary-col button.cal-item.missed { background: var(--panel); border-color: var(--border); border-style: dashed; }
   .cal-item.past b, .cal-item.missed b { color: var(--muted); }
   .diary-col button.cal-item.block { border-color: var(--border); background: repeating-linear-gradient(135deg, var(--bar) 0 7px, var(--panel) 7px 14px); }
+  .diary-col button.cal-item.google { border-style: dotted; border-inline-start-style: solid; border-inline-start-color: #4a7dd6; }
+  .gcal-line { font-size: 0.88em; color: var(--muted); margin: 2px 0 6px; }
+  .gcal-line button.who { background: none; color: var(--accent); margin: 0; padding: 4px 6px; text-decoration: underline; font-weight: bold; }
   .cal-item.block .cal-name { background: var(--card); border-radius: 6px; padding: 0 6px; }
   .diary-col button.cal-item.clash { outline: 2px solid var(--bad); outline-offset: -1px; border-color: var(--bad); }
   .cal-item.fresh { animation: calPop 0.6s ease-out; }
@@ -712,6 +715,9 @@
       <div class="setting-body">
         <p class="empty">לפי אלה היומן מזהה חפיפות ומציע זמן פנוי. אפשר לבחור משך אחר בכל פגישה. ההגדרות האלה משותפות לכל המכשירים.</p>
         <div id="calSettings"></div>
+        <h3>Google Calendar</h3>
+        <p class="empty">היומן יראה גם מתי אתה תפוס ב-Google, כדי שלא תקבע על זה פגישה. האפליקציה רואה רק שעות, בלי שמות ובלי פרטים, ולא שולחת ל-Google שום דבר על הלקוחות. נבדק היומן הראשי של החשבון, ל-90 הימים הקרובים. אירוע שמסומן ב-Google כ"פנוי" לא נחשב תפוס. מחברים בכל מכשיר בנפרד.</p>
+        <div id="gcalBox"></div>
       </div>
     </details>
 
@@ -1490,6 +1496,7 @@ function startApp() {
   var EDIT_DRAFT_KEY = "clientTracker.editDraft"; // עריכת לקוח שעוד לא נשמרה
   var LOG_DRAFT_KEY = "clientTracker.logDraft";   // תיעוד ביקור שעוד לא נשמר
   var TRACK_KEY = "clientTracker.changes";        // מתי השתנה כל שדה, ומה נמחק
+  var GCAL_KEY = "clientTracker.googleBusy";    // זמנים תפוסים מ-Google Calendar, במכשיר הזה בלבד
   var BASE_KEY = "clientTracker.syncBase";        // עותק של הגרסה האחרונה שסונכרנה, ומזהה הגרסה
   var closed = false; // אחרי נעילה: פעולה ישנה שעוד רצה ברקע לא תכתוב כלום
 
@@ -1507,7 +1514,7 @@ function startApp() {
     if (closed) return;
     vaultPut(key, JSON.stringify(value));
     // כל שינוי בנתונים (לא טיוטה או רישום פנימי) נרשם במעקב, ומסומן כממתין לגיבוי
-    if ([DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY].indexOf(key) < 0) {
+    if ([DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, GCAL_KEY].indexOf(key) < 0) {
       trackChange(key);
       try { localStorage.setItem("clientTracker.backupDirty", String(Date.now())); } catch (err) {}
       scheduleAutoBackup();
@@ -4514,7 +4521,7 @@ function startApp() {
   var DRIVE_OLD_FILE = "סנכרון-לקוחות.enc";
   var DRIVE_API = "https://www.googleapis.com/drive/v3/files";
   // האישור של Google נשאר בזיכרון של הדף גם אחרי נעילה, כדי לא לפתוח את חלון Google בכל פתיחה. הוא לא נשמר בדיסק,
-  // ונותן גישה רק לקבצים המוצפנים שהאפליקציה יצרה
+  // ונותן גישה רק לקבצים המוצפנים שהאפליקציה יצרה, ואם חובר Google Calendar, גם לשעות שבהן אתה תפוס
   var driveKept = window.driveKeep || { token: "", until: 0 };
   var driveToken = driveKept.token, driveTokenUntil = driveKept.until, driveBusy = false;
   var DRIVE_ACCOUNT_KEY = "clientTracker.driveAccount"; // המייל של החשבון האחרון שהתחבר במכשיר
@@ -4540,11 +4547,12 @@ function startApp() {
   }
 
   // choose = להציג את בחירת החשבון של Google. אחרת מבקשים את החשבון שהתחבר בפעם הקודמת
-  function askDriveToken(choose) {
+  // withCal = לבקש גם לראות מתי תפוס ב-Google Calendar
+  function askDriveToken(choose, withCal) {
     return new Promise(function (resolve, reject) {
       google.accounts.oauth2.initTokenClient({
         client_id: DRIVE_CLIENT_ID,
-        scope: DRIVE_SCOPE,
+        scope: DRIVE_SCOPE + (withCal || gcal.on ? " " + CAL_SCOPE : ""),
         login_hint: choose ? undefined : localStorage.getItem(DRIVE_ACCOUNT_KEY) || undefined,
         callback: function (resp) {
           if (resp.error) reject(new Error(resp.error));
@@ -4553,7 +4561,11 @@ function startApp() {
             // האישור של Google תקף לזמן מוגבל (בדרך כלל שעה)
             driveToken = resp.access_token;
             driveTokenUntil = Date.now() + ((Number(resp.expires_in) || 3600) - 60) * 1000;
-            window.driveKeep = { token: driveToken, until: driveTokenUntil };
+            window.driveKeep = { token: driveToken, until: driveTokenUntil, scope: resp.scope };
+            if (gcal.on) {
+              gcalProblem = calAllowed() ? "" : "calscope"; // בלי ההרשאה ליומן הסנכרון ל-Drive ממשיך כרגיל
+              setTimeout(gcalFetch, 0);
+            }
             resolve();
           }
         },
@@ -5650,7 +5662,10 @@ function startApp() {
     drawSyncBar();
     var clicked = navigator.userActivation && navigator.userActivation.isActive;
     if (syncOn() && (tokenOk() || (clicked && localStorage.getItem(DRIVE_ACCOUNT_KEY) && navigator.onLine !== false))) runSync({ connect: !tokenOk() });
+    else if (gcal.on && !tokenOk() && clicked && navigator.onLine !== false) gcalConnect();
+    gcalFetch();
     var lastCheck = Date.now();
+    setInterval(function () { if (document.visibilityState === "visible" && Date.now() - gcal.at > 300000) gcalFetch(); }, 60000);
     // פועל תמיד, גם כשהסנכרון מופעל לראשונה באמצע העבודה
     setInterval(function () {
       if (!syncOn() || document.visibilityState !== "visible" || driveBusy || closed) return;
@@ -5660,7 +5675,8 @@ function startApp() {
     }, 5000);
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && syncReady && syncProblem !== "decision") runSync({}); });
-  window.addEventListener("online", function () { if (syncReady) runSync({}); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && syncReady && Date.now() - gcal.at > 60000) gcalFetch(); });
+  window.addEventListener("online", function () { if (syncReady) { runSync({}); gcalFetch(); } });
   window.addEventListener("offline", function () { if (syncReady) drawSyncBar(); });
 
   function driveErrorText(err) {
@@ -5998,7 +6014,7 @@ function startApp() {
     var yes = await confirmTyped("מחיקת כל הנתונים",
       "הפעולה מוחקת מהדפדפן את כל הלקוחות, הטיוטות ורשימת המצבים שהוספת, ואי אפשר לבטל אותה. אם לא ייצאת גיבוי, הנתונים יאבדו לצמיתות.", "מחק");
     if (!yes) return;
-    [CLIENTS_KEY, DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, TRIGGERS_KEY, EX_KEY, TREAT_KEY, CAPTIONS_KEY, SENS_KEY, EX_CATS_KEY, LOADS_KEY, EX_BASE_KEY, CAL_KEY, CAL_PREFS_KEY]
+    [CLIENTS_KEY, DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, TRIGGERS_KEY, EX_KEY, TREAT_KEY, CAPTIONS_KEY, SENS_KEY, EX_CATS_KEY, LOADS_KEY, EX_BASE_KEY, CAL_KEY, CAL_PREFS_KEY, GCAL_KEY]
       .forEach(function (k) { vaultPut(k, null); });
     await vaultIdle();
     if (Object.keys(vaultFailed).length) return; // המחיקה נכשלה, וכבר הוצגה הודעה
@@ -7315,6 +7331,156 @@ function startApp() {
       return { raw: raw, date: b[0], start: toMin(b[1]), end: toMin(b[1]) + b[2], text: String(b[3] || ""), group: b[4], allDay: b[2] >= 1440 };
     } catch (err) { return null; }
   }
+  // ----- זמנים תפוסים מ-Google Calendar -----
+  // ההרשאה calendar.freebusy מראה רק מתי תפוס, בלי שמות ובלי פרטים. שום דבר על הלקוחות לא נשלח ל-Google.
+  // הזמנים נשמרים מוצפנים במכשיר הזה בלבד: לא בגיבוי ולא בסנכרון.
+  // gcal: on - מחובר, busy: זוגות של [התחלה, סוף], at: מתי נבדק, to: עד איזה תאריך נבדק
+  var CAL_SCOPE = "https://www.googleapis.com/auth/calendar.freebusy", GCAL_DAYS = 90;
+  var gcal = Object.assign({ on: false, busy: [], at: 0, to: 0 }, loadJSON(GCAL_KEY, null));
+  var gcalProblem = "", gcalWork = null;
+  function calAllowed() { return tokenOk() && String((window.driveKeep || {}).scope || "").split(" ").indexOf(CAL_SCOPE) >= 0; }
+
+  // מה תפוס ביום אחד, בדקות מתחילת היום. אירוע של כמה ימים מתחלק לימים
+  function googleOn(date) {
+    if (!gcal.on) return [];
+    var a = dtOf(date, "00:00"), b = dtOf(addDays(date, 1), "00:00"), out = [];
+    function min(ms) { var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
+    gcal.busy.forEach(function (x) {
+      if (x[0] >= b || x[1] <= a) return;
+      var start = x[0] <= a ? 0 : min(x[0]), end = x[1] >= b ? 1440 : min(x[1]);
+      if (end > start) out.push({ block: { google: true, date: date, start: start, end: end, text: "Google", raw: "", group: "g" + start, allDay: start === 0 && end === 1440 }, start: start, end: end });
+    });
+    return out;
+  }
+  // אותה פגישה בדיוק שרשומה גם ב-Google אינה חפיפה
+  function sameTime(a, b) { return a.start === b.start && a.end === b.end && !!((a.block || b.block || {}).google); }
+
+  // קורא מ-Google מתי תפוס. בלי אישור בתוקף לא קורה כלום, והזמנים האחרונים נשארים
+  function gcalFetch() {
+    if (!gcal.on || closed || !calAllowed()) return Promise.resolve(false);
+    if (!gcalWork) gcalWork = gcalLoad().then(function () { gcalWork = null; return true; }, function (err) {
+      gcalWork = null;
+      if (closed) return false;
+      gcalProblem = (err && err.message) || "error";
+      if (gcalProblem === "http 401") { driveToken = ""; window.driveKeep = null; drawSyncBar(); }
+      gcalDraw();
+      return false;
+    });
+    return gcalWork;
+  }
+  async function gcalLoad() {
+    var from = dtOf(addDays(isoDate(new Date()), -1), "00:00"), busy = [], end = from;
+    // בחלקים, כי Google מגביל את אורך התקופה בבקשה אחת
+    for (var i = 0; i < 2; i++) {
+      var start = end, res, data;
+      end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + GCAL_DAYS / 2 + 1);
+      try {
+        res = await fetch("https://www.googleapis.com/calendar/v3/freeBusy", { method: "POST", headers: { Authorization: "Bearer " + driveToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ timeMin: start.toISOString(), timeMax: end.toISOString(), items: [{ id: "primary" }] }) });
+      } catch (err) { throw new Error("offline"); }
+      try { data = await res.json(); } catch (err) { data = null; }
+      if (!res.ok) throw new Error(res.status === 403 && /accessNotConfigured|SERVICE_DISABLED/.test(JSON.stringify(data)) ? "api" : "http " + res.status);
+      var cal = data && data.calendars && data.calendars[Object.keys(data.calendars)[0]];
+      if (!cal || (cal.errors && cal.errors.length) || !Array.isArray(cal.busy)) throw new Error("answer");
+      cal.busy.forEach(function (b) {
+        var x = [Date.parse(b.start), Date.parse(b.end)], last = busy[busy.length - 1];
+        if (!(x[1] > x[0])) return;
+        if (last && last[1] === start.getTime() && x[0] === last[1]) last[1] = x[1]; else busy.push(x); // אירוע שנחתך בין שני החלקים
+      });
+    }
+    if (closed || !gcal.on) return;
+    var changed = JSON.stringify(busy) !== JSON.stringify(gcal.busy) || gcalProblem || !gcal.at;
+    gcal.busy = busy; gcal.at = Date.now(); gcal.to = end.getTime(); gcalProblem = "";
+    saveJSON(GCAL_KEY, gcal);
+    if (changed) renderToday();
+    gcalDraw();
+  }
+  // לפני קביעה: מנסה לרענן, אבל לא מעכב יותר משתי שניות
+  function gcalFresh() {
+    if (!gcal.on || Date.now() - gcal.at < 60000) return Promise.resolve();
+    return Promise.race([gcalFetch(), new Promise(function (r) { setTimeout(r, 2000); })]);
+  }
+
+  function gcalErrorText(m) {
+    if (m === "api") return "צריך להפעיל את Google Calendar API בפרויקט שלך ב-Google Cloud.";
+    if (m === "calscope" || m === "http 403") return "Google לא אישר לראות מתי אתה תפוס. לחץ \"חבר\" שוב, וסמן את ההרשאה ליומן.";
+    if (m === "offline") return "אין חיבור ל-Google Calendar.";
+    if (m === "answer" || /^http /.test(m)) return "Google Calendar החזיר תשובה לא תקינה" + (m === "answer" ? "." : " (קוד " + m.slice(5) + ").");
+    if (m === "scope") return "ההרשאה לקבצים ב-Drive לא סומנה. התחבר שוב וסמן את שתי ההרשאות.";
+    if (m === "access_denied") return "לא אושרה גישה, ולכן היומן לא חובר.";
+    if (/^(popup|script|http 401)/.test(m)) return driveErrorText(new Error(m));
+    return "החיבור ליומן נכשל. נסה שוב.";
+  }
+  // משפט אחד על מצב הזמנים מ-Google, או "" אם לא מחובר
+  function gcalNote() {
+    if (!gcal.on) return "";
+    if (gcalProblem && gcalProblem !== "http 401") return "⚠ " + gcalErrorText(gcalProblem) + (gcal.at ? " מוצגים הזמנים מ-" + shortTime(gcal.at) + "." : "");
+    if (!gcal.at) return "⚠ הזמנים מ-Google עוד לא נטענו.";
+    return Date.now() - gcal.at < 900000 ? "✓ Google Calendar נבדק ב-" + shortTime(gcal.at) : "⚠ הזמנים מ-Google נכונים ל-" + shortTime(gcal.at) + ", ואולי השתנו.";
+  }
+  function gcalLine() {
+    var line = mk("div", gcalNote(), "gcal-line");
+    if (calAllowed() && !gcalProblem) return line;
+    var b = mk("button", "התחבר ורענן", "who");
+    b.type = "button";
+    b.setAttribute("data-k", "gcal");
+    b.onclick = function () { gcalConnect(); };
+    line.appendChild(b);
+    return line;
+  }
+
+  // חייב להתחיל מלחיצה, כדי שהדפדפן לא יחסום את החלון של Google
+  async function gcalConnect() {
+    var status = "";
+    if (location.protocol === "file:") status = "ההתחברות עובדת רק מהכתובת באינטרנט, לא מקובץ שנפתח מהמחשב.";
+    else if (driveBusy && !calAllowed()) status = "הסנכרון עוד עובד. נסה שוב בעוד רגע.";
+    if (status) { gcalDraw(status, true); return; }
+    try {
+      if (!calAllowed()) {
+        gcalDraw("ממתין לאישור בחלון של Google...");
+        if (!googleReady()) await loadGoogleScript();
+        await askDriveToken(false, true);
+        if (closed) return;
+        if (!calAllowed()) throw new Error("calscope");
+      }
+      gcal.on = true; gcalProblem = "";
+      saveJSON(GCAL_KEY, gcal);
+      gcalDraw("בודק מתי אתה תפוס...");
+      if (await gcalFetch()) gcalDraw();
+      drawSyncBar();
+      if (syncOn()) runSync({});
+    } catch (err) {
+      if (closed) return;
+      if (gcal.on) gcalProblem = (err && err.message) || "error";
+      gcalDraw(gcalErrorText((err && err.message) || "error"), true);
+    }
+  }
+  async function gcalOff() {
+    var r = await askForm({ title: "ניתוק Google Calendar", text: "הזמנים מ-Google יימחקו מהיומן במכשיר הזה. הפגישות והסנכרון ל-Drive לא ישתנו.", buttons: [{ label: "נתק" }, { label: "חזור", cls: "secondary" }] });
+    if (r.index !== 0) return;
+    gcal = { on: false, busy: [], at: 0, to: 0 };
+    gcalProblem = "";
+    saveJSON(GCAL_KEY, gcal);
+    renderToday();
+    gcalDraw();
+  }
+  function gcalDraw(text, isError) {
+    var box = document.getElementById("gcalBox"), kids = [];
+    function add(label, cls, run) { var b = mk("button", label, cls); b.type = "button"; b.onclick = run; kids.push(b); }
+    add(gcal.on ? "רענן עכשיו" : "חבר את Google Calendar", gcal.on ? "secondary" : "", gcalConnect);
+    if (gcal.on) add("נתק", "secondary", gcalOff);
+    var row = mk("div", undefined, "backup-row");
+    kids.forEach(function (b) { row.appendChild(b); });
+    box.innerHTML = "";
+    box.appendChild(row);
+    var st = mk("p", text || gcalNote(), "status" + (isError || (!text && gcalProblem) ? " error" : ""));
+    st.setAttribute("role", "status");
+    box.appendChild(st);
+    if (currentView === "diary") renderDiary();
+    if (gcalPicker) gcalPicker();
+  }
+  var gcalPicker = null; // מרענן את חלון הקביעה הפתוח כשמגיעים זמנים חדשים
+
   // כל מה שמתחיל ביום אחד: ביקורים (חוץ ממבוטלים), מועדים מהלוח הקבוע וזמן חסום. הזמנים בדקות מתחילת היום
   function startingOn(date) {
     var out = [], day = dtOf(date, "00:00").getDay();
@@ -7332,7 +7498,7 @@ function startApp() {
     });
     out.forEach(function (x) { x.start = toMin(x.it.time); x.end = x.start + visitLen(x.it); });
     calBlocks.forEach(function (raw) { var b = parseBlock(raw); if (b && b.date === date) out.push({ block: b, start: b.start, end: b.end }); });
-    return out;
+    return out.concat(googleOn(date));
   }
   // גם מה שהתחיל אתמול ונמשך אחרי חצות, ומה שמתחיל מחר
   function entriesOn(date) {
@@ -7360,7 +7526,7 @@ function startApp() {
   }
   function isFree(busy, start, len) { var k = clashIn(busy, start, len); return !k.hard.length && !k.near.length; }
   function entryText(x) {
-    return (x.it ? displayName(x.it.c.fullName) : "זמן חסום" + (x.block.text && !settings.privacy ? " (" + x.block.text + ")" : "")) +
+    return (x.it ? displayName(x.it.c.fullName) : x.block.google ? "אירוע ב-Google‏" : "זמן חסום" + (x.block.text && !settings.privacy ? " (" + x.block.text + ")" : "")) +
       (x.block && x.block.allDay ? ", כל היום" : " " + fromMin(x.start) + "–" + fromMin(x.end));
   }
   // הזמן הפנוי הקרוב ביותר לשעה שביקשת באותו יום, ואם אין, הראשון בימים שאחריו
@@ -7379,6 +7545,7 @@ function startApp() {
 
   // עוצר לפני קביעה על זמן תפוס. מחזיר את המועד שאושר, או null אם חוזרים לבחור
   async function slotGuard(date, time, len, skip, noMove) {
+    await gcalFresh();
     var k = clashIn(busyOn(date, skip), toMin(time), len);
     if (!k.hard.length && !k.near.length) return { date: date, time: time };
     var free = noMove ? null : freeSlot(date, toMin(time), len, skip);
@@ -7546,8 +7713,11 @@ function startApp() {
         btn(o.no || "ביטול", "secondary", function () { closeModal(); resolve(false); });
         foot.appendChild(acts);
         if (o.who && !st.c) note.textContent += " · בחר לקוח כדי לקבוע.";
+        if (gcal.on) foot.insertBefore(mk("div", gcal.at && dtOf(st.date, st.time).getTime() >= gcal.to ? "⚠ Google Calendar לא נבדק לתאריך הזה." : gcalNote(), "gcal-line"), acts);
       }
       drawCal(); drawClock(); drawFoot();
+      gcalPicker = function () { if (root.isConnected) { drawCal(); drawClock(); drawFoot(); } else gcalPicker = null; };
+      if (Date.now() - gcal.at > 60000) gcalFetch();
       modalBox.appendChild(root);
       openModal();
       modalBox.scrollTop = 0;
@@ -7610,6 +7780,10 @@ function startApp() {
     }
   }
   async function openBlock(b) {
+    if (b.google) {
+      await askForm({ title: "תפוס ב-Google Calendar", text: whenText(b.date) + (b.allDay ? ", כל היום" : " " + fromMin(b.start) + "–" + fromMin(b.end)) + ". האפליקציה לא יודעת מה האירוע. כדי לראות או לשנות אותו, פתח את Google Calendar.", buttons: [{ label: "סגור", cls: "secondary" }] });
+      return;
+    }
     var same = calBlocks.filter(function (raw) { var x = parseBlock(raw); return x && x.group === b.group; });
     var r = await askForm({ title: b.text && !settings.privacy ? b.text : "זמן חסום", text: whenText(b.date) + (b.allDay ? ", כל היום" : " " + fromMin(b.start) + "–" + fromMin(b.end)) + ".",
       buttons: [{ label: "בטל את החסימה" }].concat(same.length > 1 ? [{ label: "בטל את כל " + same.length + " הימים", cls: "secondary" }] : [], [{ label: "סגור", cls: "secondary" }]) });
@@ -7651,17 +7825,17 @@ function startApp() {
   function futureClashes(days) {
     var out = [], now = new Date(), today = isoDate(now);
     for (var k = 0; k <= days; k++) {
-      var d = addDays(today, k), list = busyOn(d).filter(function (x) { return x.it && dtOf(d, "00:00").getTime() + x.end * 60000 > now; });
+      var d = addDays(today, k), list = busyOn(d).filter(function (x) { return (x.it || x.block.google) && dtOf(d, "00:00").getTime() + x.end * 60000 > now; });
       list.forEach(function (a, i) {
         if (a.start < 0 || a.start >= 1440) return;
-        list.slice(i + 1).forEach(function (b) { if (b.start < a.end) out.push({ date: d, a: a, b: b }); });
+        list.slice(i + 1).forEach(function (b) { if (b.start < a.end && (a.it || b.it) && !sameTime(a, b)) out.push({ date: d, a: a, b: b }); });
       });
     }
     return out;
   }
   function clashNotes(box, days) {
     futureClashes(days).slice(0, 5).forEach(function (x) {
-      var line = mk("div", "שים לב, פגישות חופפות: " + whenText(x.date) + ", " + entryText(x.a) + " וגם " + entryText(x.b) + ". ", "today-note bad"), b = mk("button", "ליומן", "who");
+      var line = mk("div", "שים לב, זמנים חופפים: " + whenText(x.date) + ", " + entryText(x.a) + " וגם " + entryText(x.b) + ". ", "today-note bad"), b = mk("button", "ליומן", "who");
       b.type = "button";
       b.onclick = function () { openDiary(x.date); };
       line.appendChild(b);
@@ -7689,7 +7863,7 @@ function startApp() {
       x.lane = 0;
       while (group.some(function (y) { return y.lane === x.lane && y.end > x.start; })) x.lane++;
       x.clash = false;
-      group.forEach(function (y) { if (y.end > x.start && (x.it || y.it)) x.clash = y.clash = true; });
+      group.forEach(function (y) { if (y.end > x.start && (x.it || y.it) && !sameTime(x, y)) x.clash = y.clash = true; });
       group.push(x);
       until = Math.max(until, x.end);
     });
@@ -7707,13 +7881,16 @@ function startApp() {
     var days = mode === "week" ? week : [diary.day], cols = {};
     var from = calPref("from"), to = Math.max(calPref("to"), from + 1);
     days.forEach(function (d) {
-      cols[d] = entriesOn(d).filter(function (x) { return x.end > 0 && x.start < 1440; });
+      var all = entriesOn(d).filter(function (x) { return x.end > 0 && x.start < 1440; });
+      // פגישה שרשומה בדיוק באותן שעות גם ב-Google מוצגת פעם אחת
+      cols[d] = all.filter(function (x) { return x.it || !x.block.google || !all.some(function (y) { return y.it && sameTime(x, y); }); });
       cols[d].forEach(function (x) {
-        if (x.block && x.block.allDay) return;
+        if (x.block && (x.block.allDay || x.block.google)) return;
         from = Math.min(from, Math.floor(Math.max(0, x.start) / 60));
         to = Math.max(to, Math.ceil(Math.min(1440, x.end) / 60));
       });
     });
+    days.forEach(function (d) { cols[d] = cols[d].filter(function (x) { return x.it || !x.block.google || (x.end > from * 60 && x.start < to * 60); }); });
     var hourPx = mode === "week" ? 48 : 64;
     function px(min) { return (Math.max(from * 60, Math.min(to * 60, min)) - from * 60) * hourPx / 60; }
     function btn(text, cls, key, fn) { var b = mk("button", text, cls); b.type = "button"; b.setAttribute("data-k", key); b.onclick = fn; return b; }
@@ -7741,6 +7918,7 @@ function startApp() {
     acts.appendChild(btn("＋ קבע פגישה", "", "book", function () { bookVisit(null, diary.day); }));
     acts.appendChild(btn("חסום זמן", "secondary", "block", function () { addBlock(diary.day < today ? today : diary.day); }));
     box.appendChild(acts);
+    if (gcal.on) box.appendChild(gcalLine());
     clashNotes(box, 60);
 
     var strip = mk("div", undefined, "diary-days" + (mode === "week" ? " wk" : ""));
@@ -7785,7 +7963,7 @@ function startApp() {
       list.forEach(function (x) {
         var it = x.it, st = it ? (it.v ? it.v.status : "scheduled") : "", b;
         var over = it && dtOf(d, "00:00").getTime() + x.end * 60000 <= now.getTime();
-        b = btn("", "cal-item" + (!it ? " block" + (x.block.allDay ? " all" : "") : st === "missed" ? " missed" : over || st === "arrived" ? " past" : next && next.it.c === it.c && next.it.time === it.time && d === today ? " next" : "") +
+        b = btn("", "cal-item" + (!it ? " block" + (x.block.google ? " google" : "") + (x.block.allDay ? " all" : "") : st === "missed" ? " missed" : over || st === "arrived" ? " past" : next && next.it.c === it.c && next.it.time === it.time && d === today ? " next" : "") +
           (x.clash ? " clash" : "") + (x.lanes > 1 ? " tight" : "") + (it && it.v && it.v.id === diary.fresh ? " fresh" : "") + (x.end - x.start < 40 ? " short" : ""),
           it ? "it" + it.c.id + it.date + it.time : "bl" + x.block.raw.length + x.block.group + d, function () { if (it) openAppointment(it); else openBlock(x.block); });
         b.setAttribute("aria-label", entryText(x) + (x.clash ? ", חופף" : ""));
@@ -7798,7 +7976,7 @@ function startApp() {
           b.appendChild(mk("span", displayName(it.c.fullName), "cal-name"));
           if (mode === "week") b.appendChild(mk("span", initials(it.c.fullName), "cal-ini"));
           else b.appendChild(mk("span", (it.v ? it.v.sessionType : it.c.schedule.sessionType || defaultSession(it.c)) + (st === "arrived" ? " · הגיע ✓" : st === "missed" ? " · לא הגיע" : it.v && it.v.confirmed ? " · אישר ✓" : "") + (x.clash ? " · חופף!" : ""), "cal-kind"));
-        } else b.appendChild(mk("span", x.block.text && !settings.privacy ? x.block.text : "חסום", "cal-name"));
+        } else b.appendChild(mk("span", x.block.google ? "Google" : x.block.text && !settings.privacy ? x.block.text : "חסום", "cal-name"));
         col.appendChild(b);
       });
       var nowMin = now.getHours() * 60 + now.getMinutes();
@@ -10150,6 +10328,7 @@ function startApp() {
   updateDraftBadge();
   renderWaSettings();
   renderCalSettings();
+  gcalDraw();
   render();
   // שעון מעורר: מחשב את המועד הקרוב ביותר וקובע בדיקה בדיוק בשעה הזאת
   var dueTimer = null;
