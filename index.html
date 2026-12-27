@@ -215,8 +215,6 @@
   .cs-planrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
   .cs-planrow button { margin: 0; }
   .next-info { margin: 4px 0 10px; font-size: 1.05em; }
-  .next-form { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-  .next-form > div { flex: 1; min-width: 150px; }
   .dose-box { width: 100%; margin: 8px 0 4px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 10px; }
   .dose-last { color: var(--muted); font-size: 0.92em; margin-bottom: 4px; }
   .dose-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0; }
@@ -366,22 +364,10 @@
   .next-when { color: var(--accent); font-weight: 600; }
   .next-name { font-size: 1.5em; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
   .today-date { color: var(--muted); font-size: 0.75em; font-weight: normal; margin-inline-start: 8px; }
-  /* חוגת היום וגוף האדם */
+  /* גוף האדם */
   .scene-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
   .scene-canvas:active { cursor: grabbing; }
-  .dial-stage { position: relative; height: 320px; flex: 2 1 340px !important; min-width: 0 !important; overflow: hidden; }
-  .next-card.has-dial > .next-info { flex: 1 1 200px; }
-  .next-card.has-dial { border-color: var(--line); }
-  .dial-label, .dial-clock { position: absolute; left: 0; top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .next-card button.dial-label { padding: 7px 5px; font-size: 13px; line-height: 1; background: none; border: none; color: var(--on-accent); transition: none; }
-  .next-card button.dial-label.sel { color: #14100d; font-size: 14px; }
-  .next-card button.dial-label.past { color: #0f1a1f; }
-  body.dark .next-card button.dial-label.past { color: #fff; }
-  .next-card button.dial-label.shared { padding: 3px 5px; font-size: 13px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 7px; }
-  .next-card button.dial-label.shared.sel { background: #f56b33; color: #14100d; border-color: #f56b33; }
-  .next-card button.dial-label.shared.past { color: var(--muted); }
-  .dial-clock { font-size: 1.6em; font-weight: 600; pointer-events: none; }
-  .next-info button { margin-top: 12px; }
+  .next-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   .body-wrap { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 20px; }
   .body-stage { flex: 1 1 300px; min-width: 0; height: 470px; background: var(--bg); border-radius: var(--r-lg); overflow: hidden; }
   .body-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -400,7 +386,134 @@
   .body-time label { margin: 0; }
   .body-time input { padding: 0; border: none; background: none; accent-color: var(--accent); }
   .body-when { font-weight: 600; }
-  @media (max-width: 759px) { .body-stage { height: 390px; } .dial-stage { height: 290px; flex-basis: 100% !important; } }
+  @media (max-width: 759px) { .body-stage { height: 390px; } }
+  /* יומן */
+  .diary-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .diary-head h2 { flex: 1 1 200px; margin: 0; }
+  .diary-head .tabs { margin: 0; flex-wrap: nowrap; }
+  .diary-head .tab { padding: 6px 16px; }
+  .diary-move { display: flex; gap: 6px; }
+  .diary-move button { margin: 0; padding: 8px 14px; }
+  .diary-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .diary-acts button { margin: 0; }
+  .diary-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+  .diary-days.wk { gap: 0; padding-inline-start: 48px; margin-bottom: 4px; }
+  .diary-days button { margin: 0; padding: 6px 0; display: grid; justify-items: center; gap: 1px; background: none; color: var(--text); border: 1px solid transparent; font-weight: normal; line-height: 1.2; }
+  .diary-days button:hover { background: var(--accent-soft); }
+  .diary-days span { font-size: 0.8em; color: var(--muted); }
+  .diary-days b { font-size: 1.15em; font-variant-numeric: tabular-nums; }
+  .diary-days i { height: 6px; display: flex; gap: 3px; }
+  .diary-days u { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .diary-days .today { border-color: var(--accent); }
+  .diary-days .on { background: var(--accent); color: var(--on-accent); }
+  .diary-days .on span { color: inherit; }
+  .diary-days .on u { background: currentColor; }
+  .diary-grid { display: grid; grid-template-columns: 48px repeat(var(--n), minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .diary-hours div { height: var(--hour); box-sizing: border-box; font-size: 0.8em; color: var(--muted); padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .diary-col { position: relative; border-inline-start: 1px solid var(--line); background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour)); }
+  .diary-grid.week .diary-col.today { background-color: var(--accent-soft); }
+  .diary-col button { position: absolute; margin: 0; box-sizing: border-box; overflow: hidden; text-align: start; font-weight: normal; }
+  .diary-col button.cal-free { inset-inline: 3px; padding: 2px 10px; background: none; color: var(--muted); border: none; border-radius: 8px; font-size: 0.9em; display: flex; align-items: center; }
+  .diary-col button.cal-free:hover, .diary-col button.cal-free:focus-visible { background: var(--accent-soft); color: var(--accent); }
+  .diary-grid.week button.cal-free { justify-content: center; padding: 0; color: transparent; font-size: 1.1em; }
+  .diary-grid.week button.cal-free:hover, .diary-grid.week button.cal-free:focus-visible { color: var(--accent); }
+  .diary-col button.cal-item { z-index: 1; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 0 8px; padding: 5px 10px; line-height: 1.3; color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-inline-start-width: 5px; border-radius: 9px; }
+  .diary-col button.cal-item:hover { filter: brightness(0.96); }
+  .cal-item b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .cal-name { font-weight: 600; overflow-wrap: anywhere; }
+  .cal-kind { color: var(--muted); font-size: 0.88em; }
+  .diary-grid.day .cal-item .cal-kind { flex-basis: 100%; }
+  .diary-grid.day .cal-item.short { flex-wrap: nowrap; padding-block: 1px; font-size: 0.85em; }
+  .diary-grid.day .cal-item.short .cal-kind { flex-basis: auto; }
+  .diary-grid.week .cal-item { padding: 2px 5px; font-size: 0.82em; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; border-inline-start-width: 4px; }
+  .diary-col button.cal-item.block.all { z-index: 0; align-items: flex-start; }
+  .cal-ini { display: none; font-weight: 600; }
+  .diary-col button.cal-item.next { background: var(--accent); color: var(--on-accent); }
+  .cal-item.next b, .cal-item.next .cal-kind { color: inherit; }
+  .diary-col button.cal-item.past { background: var(--panel); border-color: var(--border); }
+  .diary-col button.cal-item.missed { background: var(--panel); border-color: var(--border); border-style: dashed; }
+  .cal-item.past b, .cal-item.missed b { color: var(--muted); }
+  .diary-col button.cal-item.block { border-color: var(--border); background: repeating-linear-gradient(135deg, var(--bar) 0 7px, var(--panel) 7px 14px); }
+  .cal-item.block .cal-name { background: var(--card); border-radius: 6px; padding: 0 6px; }
+  .diary-col button.cal-item.clash { outline: 2px solid var(--bad); outline-offset: -1px; border-color: var(--bad); }
+  .cal-item.fresh { animation: calPop 0.6s ease-out; }
+  @keyframes calPop { from { transform: scale(0.92); opacity: 0.2; } }
+  .cal-now { position: absolute; inset-inline: 0; height: 0; border-top: 2px solid #d9541e; z-index: 2; pointer-events: none; }
+  .cal-now span { position: absolute; inset-inline-end: 4px; top: -11px; background: #b8400f; color: #fff; font-size: 0.78em; line-height: 1.5; padding: 0 7px; border-radius: 9px; font-variant-numeric: tabular-nums; }
+  .diary-help { font-size: 0.88em; margin: 10px 0 0; }
+  /* בחירת יום ושעה */
+  .picker { --dial: #0f2329; --dial-in: #17323a; --dial-text: #e8f4f2; --dial-mute: #8fb0b0; }
+  body.dark .picker { --dial: #0a181c; }
+  .modal-box:has(.picker) { max-width: 760px; max-height: calc(100dvh - 32px); box-sizing: border-box; }
+  .picker h3 { margin-bottom: 4px; }
+  .picker p { margin: 0 0 4px; }
+  .picker-top { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .picker-top > div { flex: 1 1 130px; }
+  .picker-top > div:first-child:not(:last-child) { flex-grow: 2; }
+  .picker-top select { width: 100%; margin-top: 4px; box-sizing: border-box; }
+  .picker-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin: 14px 0; align-items: start; }
+  .month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .month-head button { margin: 0; padding: 7px 16px; }
+  .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+  .month > span { font-size: 0.8em; color: var(--muted); padding: 3px 0; }
+  .month button { position: relative; margin: 0; padding: 0 0 8px; min-height: 42px; background: none; color: var(--text); font-weight: normal; font-variant-numeric: tabular-nums; }
+  .month button:hover:not(:disabled) { background: var(--accent-soft); }
+  .month button:disabled { opacity: 0.4; }
+  .month button.out:not(.on) { color: var(--muted); }
+  .month button.full { background: repeating-linear-gradient(135deg, var(--bar) 0 5px, transparent 5px 10px); }
+  .month button.today { border-color: var(--accent); }
+  .month button.on, .month button.on:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .month i { position: absolute; inset-block-end: 3px; inset-inline: 0; margin: auto; width: 6px; height: 6px; border-radius: 6px; background: #d9541e; }
+  .month i:not(:empty) { width: 15px; height: 13px; font: 600 10px/13px "Segoe UI", Arial, sans-serif; background: #b8400f; color: #fff; }
+  .agenda { margin-top: 10px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r); font-size: 0.94em; line-height: 1.6; }
+  .clock { background: var(--dial); color: var(--dial-text); border-radius: 18px; padding: 12px; }
+  .clock svg { display: block; width: 100%; max-width: 330px; margin: auto; touch-action: manipulation; }
+  .clock text { font-family: inherit; text-anchor: middle; dominant-baseline: central; fill: var(--dial-text); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .clock text.clock-now { fill: var(--glow); font-weight: 700; }
+  .clock-h { cursor: pointer; outline: none; }
+  .clock-h .hit { fill: transparent; }
+  .clock-h:hover .hit { fill: #24505b; }
+  .clock-h:focus-visible .hit { stroke: #fff; stroke-width: 3; }
+  .clock-h .taken { fill: none; stroke: var(--taken); stroke-width: 2.5; pointer-events: none; }
+  .clock-h.on .hit { fill: var(--glow); }
+  .clock-h.on text { fill: var(--glow-on); font-weight: 700; }
+  .clock-mins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .clock-mins button { margin: 0; padding: 0; min-height: 44px; background: none; color: var(--dial-text); border: 1px solid #47707a; font-size: 1.1em; }
+  .clock-mins button:hover { background: #24505b; }
+  .clock-mins button.on { background: var(--glow); border-color: var(--glow); color: var(--glow-on); }
+  .clock-key { display: flex; gap: 18px; font-size: 0.88em; color: var(--dial-mute); margin-top: 10px; }
+  .clock-key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-inline-end: 6px; vertical-align: -1px; }
+  .k-taken { border: 2.5px solid var(--taken); box-sizing: border-box; }
+  .k-mine { background: var(--glow); }
+  .clock > div:last-child { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .clock > div:last-child label { margin: 0; font-weight: normal; white-space: nowrap; }
+  .clock > div:last-child input { margin: 0; flex: 1; background: var(--dial-in); color: var(--dial-text); border-color: #47707a; color-scheme: dark; }
+  .picker-foot { position: sticky; bottom: -18px; z-index: 2; background: var(--card); border-top: 1px solid var(--line); margin: 0 -18px -18px; padding: 10px 18px 16px; }
+  .picker-sum { font-size: 1.2em; font-weight: 600; }
+  .picker-note { color: var(--accent); }
+  .picker-note.bad { color: var(--bad); font-weight: 600; }
+  .picker-foot .modal-actions { flex-wrap: wrap; margin-top: 8px; }
+  .picker-foot button { flex: 1 1 auto; }
+  @media (max-width: 759px) {
+    .picker-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .modal:has(.picker) { padding: 6px; }
+    .modal-box:has(.picker) { max-height: calc(100dvh - 12px); padding: 14px; }
+    .picker-top > div { flex-basis: 110px; }
+    .picker-top > div:first-child:nth-last-child(3) { flex-basis: 100%; }
+    .picker-foot { bottom: -14px; margin: 0 -14px -14px; padding: 8px 14px 12px; }
+    .next-btns { width: 100%; }
+    .next-btns button { flex: 1 1 auto; padding-inline: 10px; }
+    .nav-long { display: none; }
+    #diaryBox { padding: 14px 10px; }
+    .diary-days.wk { padding-inline-start: 36px; }
+    .diary-grid { grid-template-columns: 36px repeat(var(--n), minmax(0, 1fr)); }
+    .diary-hours div { font-size: 12px; }
+    .diary-grid.week .cal-name { display: none; }
+    .cal-ini { display: block; }
+    .diary-grid.week .cal-item.tight b { display: none; }
+    .diary-grid.week .cal-item { padding: 2px 1px; font-size: 12px; border-inline-start-width: 2px; align-items: center; }
+    .diary-acts button { flex: 1; }
+  }
   /* חלונות שמתחלפים */
   @keyframes viewIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -426,9 +539,10 @@
 <body class="locked">
 <div id="lockScreen"></div>
 <nav class="mainnav" id="mainNav" aria-label="תפריט ראשי">
-  <button type="button" data-view="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>היום</button>
+  <button type="button" data-view="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>היום</button>
+  <button type="button" data-view="diary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17.5h2"/></svg>יומן</button>
   <button type="button" data-view="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a4 4 0 0 1 0 7.4M18.5 14.4a6.5 6.5 0 0 1 3 5.6"/></svg>לקוחות</button>
-  <button type="button" data-view="card" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16a3 3 0 0 1 6 0M15 9h3M15 13h3"/></svg>כרטיס לקוח</button>
+  <button type="button" data-view="card" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M6 16a3 3 0 0 1 6 0M15 9h3M15 13h3"/></svg><span>כרטיס<span class="nav-long"> לקוח</span></span></button>
   <button type="button" data-view="settings" id="settingsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>הגדרות</button>
   <span class="nav-gap"></span>
   <button type="button" id="modeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="modeLabel">כהה</span></button>
@@ -468,7 +582,7 @@
     <details class="setting" id="syncBox">
       <summary>סנכרון ל-Drive</summary>
       <div class="setting-body">
-        <p class="empty">הלקוחות, הביקורים והרשימות מוצפנים במכשיר ורק אז נשלחים לתיקייה "מעקב לקוחות – סנכרון" ב-Drive. ההגדרות לא נשלחות. הקבצים נפתחים בסיסמה של האפליקציה או בקוד השחזור, ואותה סיסמה משמשת בכל המכשירים.</p>
+        <p class="empty">הלקוחות, הביקורים והרשימות מוצפנים במכשיר ורק אז נשלחים לתיקייה "מעקב לקוחות – סנכרון" ב-Drive. גם הזמן החסום והגדרות היומן מסתנכרנים. שאר ההגדרות לא נשלחות. הקבצים נפתחים בסיסמה של האפליקציה או בקוד השחזור, ואותה סיסמה משמשת בכל המכשירים.</p>
         <p class="empty">בפעם הראשונה לוחצים "סנכרן עכשיו". אחר כך, כשהמכשיר מחובר ל-Drive, הסנכרון קורה לבד: בפתיחה, אחרי שינויים ופעם בדקה. שינויים משני מכשירים ממוזגים, ומה שאי אפשר להכריע נשאל. Google מבקש חיבור מחדש בערך פעם בשעה.</p>
         <label for="deviceName">שם המכשיר הזה (מופיע במיזוגים)</label>
         <input id="deviceName" maxlength="30">
@@ -590,6 +704,14 @@
         <input id="exSearch" type="search" placeholder="חפש תרגיל ברשימה..." style="margin-top:10px">
         <div id="exerciseAdmin"></div>
         <button type="button" id="addBaseExBtn" class="secondary">הוסף את המאגר הבסיסי (מה שחסר)</button>
+      </div>
+    </details>
+
+    <details class="setting">
+      <summary>יומן: משך פגישה, הפסקה ושעות</summary>
+      <div class="setting-body">
+        <p class="empty">לפי אלה היומן מזהה חפיפות ומציע זמן פנוי. אפשר לבחור משך אחר בכל פגישה. ההגדרות האלה משותפות לכל המכשירים.</p>
+        <div id="calSettings"></div>
       </div>
     </details>
 
@@ -749,6 +871,8 @@
     <div id="todayList"></div>
   </div>
   </div>
+
+  <div class="view hidden" id="viewDiary"><div class="box" id="diaryBox"></div></div>
 
   <div class="box view hidden" id="viewClients">
     <h2>רשימת לקוחות</h2>
@@ -1809,7 +1933,7 @@ function startApp() {
     refreshClientScreen();
   }
 
-  // ================= תלת-ממד: חוגת היום וגוף האדם =================
+  // ================= תלת-ממד: גוף האדם =================
   // הכול מצויר כאן, בלי ספריות ובלי קבצים מבחוץ. אם אין תמיכה בדפדפן, האפליקציה עובדת בלי הציור.
 
   // צורת הגוף: גושים (מרכז, רדיוסים, חלקות החיבור) ומוטות (שני קצוות, שני עוביים, חלקות). x הוא מרחק מקו האמצע
@@ -1916,7 +2040,7 @@ function startApp() {
   function makeScene() {
     var cv = document.createElement("canvas"), gl = null, U = {}, prog, buf, ready = 0, lost = false;
     var mode = "", model = null, raf = 0, last = 0, liveUntil = 0, drag = null;
-    var ang = 0, to = null, tilt = 0, heights = {}, SPOTS = 8, TAU = Math.PI * 2;
+    var ang = 0, to = null, tilt = 0, SPOTS = 8, TAU = Math.PI * 2;
     cv.className = "scene-canvas";
     cv.setAttribute("role", "img");
     function still() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -1942,7 +2066,7 @@ function startApp() {
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
       gl.useProgram(prog);
       ["cam", "ctr", "ar", "sp", "lv", "dk", "tm"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-      buf = { body: gl.createBuffer(), idx: gl.createBuffer(), dial: gl.createBuffer() };
+      buf = { body: gl.createBuffer(), idx: gl.createBuffer(), rings: gl.createBuffer() };
       gl.enable(gl.DEPTH_TEST);
       ready = 0;
       return true;
@@ -1980,12 +2104,6 @@ function startApp() {
       Q([P(a0, r0, y0), P(a0, r1, y0), P(a0, r1, y1), P(a0, r0, y1)], [-Math.cos(a0), 0, -Math.sin(a0)]);
       Q([P(a1, r0, y0), P(a1, r1, y0), P(a1, r1, y1), P(a1, r0, y1)], [Math.cos(a1), 0, Math.sin(a1)]);
     }
-    function cssColor(name) {
-      var h = getComputedStyle(document.body).getPropertyValue(name).trim();
-      if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
-      return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; });
-    }
-
     function frame(now) {
       raf = 0;
       var w = cv.clientWidth, h = cv.clientHeight;
@@ -1999,39 +2117,22 @@ function startApp() {
       }
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       if (to !== null) ang = ease(ang, to);
-      var dk = dark(), V = [], line = dk ? [0.15, 0.24, 0.29] : [0.80, 0.86, 0.89], day = mode === "day";
-      var ctr = day ? [0, 0.02, 0] : [0, 0.845, 0], dist = day ? 4.2 : 5.2, tl = day ? tilt + 0.85 : tilt + 0.1;
-      var zoom = day ? Math.min(2.9 * w / h, 4) : Math.min(5.05, 9.4 * w / h);
+      var dk = dark(), V = [], line = dk ? [0.15, 0.24, 0.29] : [0.80, 0.86, 0.89];
+      var ctr = [0, 0.845, 0], dist = 5.2, tl = tilt + 0.1, zoom = Math.min(5.05, 9.4 * w / h);
       var sp = new Float32Array(SPOTS * 4), lv = new Float32Array(SPOTS * 2);
-      if (day) {
-        arc(V, 0, TAU, 0.62, 1, -0.15, 0.03, line);
-        arc(V, 0, TAU, 0, 0.5, -0.15, -0.03, dk ? [0.09, 0.15, 0.19] : [0.90, 0.94, 0.95]);
-        for (var i = 0; i < 60; i++) arc(V, i * TAU / 60 - 0.006, i * TAU / 60 + 0.006, i % 5 ? 1.05 : 1.03, 1.1, -0.02, i % 5 ? 0 : 0.03, dk ? [0.45, 0.58, 0.64] : [0.33, 0.43, 0.49]);
-        var accent = cssColor("--accent");
-        model.items.forEach(function (it) {
-          var target = it.off ? 0.03 : it.key === model.sel ? 0.34 : 0.12;
-          heights[it.key] = ease(heights[it.key] === undefined ? 0 : heights[it.key], target);
-          var th = 0.32 / it.lanes, r1 = 0.97 - it.lane * th;
-          arc(V, it.h * TAU / 12 + 0.015, (it.h + it.len) * TAU / 12 - 0.015, r1 - th + 0.02, r1, 0.03, 0.03 + heights[it.key],
-            it.key === model.sel ? model.pick : it.off || it.past ? (dk ? [0.27, 0.38, 0.44] : [0.60, 0.68, 0.72]) : accent);
-        });
-        var t = new Date(), nh = t.getHours() + t.getMinutes() / 60;
-        arc(V, nh * TAU / 12 - 0.012, nh * TAU / 12 + 0.012, 0.5, 1.02, 0.03, 0.07, dk ? [0.95, 0.97, 0.98] : [0.07, 0.13, 0.18]);
-      } else {
-        model.items.forEach(function (it, n) {
-          it.lv = it.lv === undefined || it.level < 0 || it.lv < 0 ? it.level : ease(it.lv, it.level);
-          it.g = ease(it.g || 0, Math.max(0, Math.min(100, it.pct || 0)) / 100);
-          it.up = ease(it.up || 0, model.sel === n ? 1 : 0);
-          var r = 0.40 - n * 0.09;
-          arc(V, 0, TAU, r, r + 0.07, -0.05, -0.03, line);
-          if (it.g > 0.005) arc(V, 0, it.g * TAU, r, r + 0.07, -0.03, 0.01 + it.up * 0.05, painColor(it.lv));
-        });
-        model.spots.slice(0, SPOTS).forEach(function (s, n) {
-          sp.set(s.p, n * 4);
-          lv[n * 2] = model.items[s.n].lv;
-          lv[n * 2 + 1] = model.sel === null || model.sel === s.n ? 1 : 0;
-        });
-      }
+      model.items.forEach(function (it, n) {
+        it.lv = it.lv === undefined || it.level < 0 || it.lv < 0 ? it.level : ease(it.lv, it.level);
+        it.g = ease(it.g || 0, Math.max(0, Math.min(100, it.pct || 0)) / 100);
+        it.up = ease(it.up || 0, model.sel === n ? 1 : 0);
+        var r = 0.40 - n * 0.09;
+        arc(V, 0, TAU, r, r + 0.07, -0.05, -0.03, line);
+        if (it.g > 0.005) arc(V, 0, it.g * TAU, r, r + 0.07, -0.03, 0.01 + it.up * 0.05, painColor(it.lv));
+      });
+      model.spots.slice(0, SPOTS).forEach(function (s, n) {
+        sp.set(s.p, n * 4);
+        lv[n * 2] = model.items[s.n].lv;
+        lv[n * 2 + 1] = model.sel === null || model.sel === s.n ? 1 : 0;
+      });
       gl.viewport(0, 0, cv.width, cv.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2042,32 +2143,16 @@ function startApp() {
       gl.uniform2fv(U.lv, lv);
       gl.uniform1f(U.dk, dk ? 1 : 0);
       gl.uniform1f(U.tm, still() ? 0 : (now / 1000) % 1000);
-      attribs(buf.dial);
+      attribs(buf.rings);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, V.length / 9);
-      if (!day && ready) {
+      if (ready) {
         attribs(buf.body);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.idx);
         gl.drawElements(gl.TRIANGLES, ready, gl.UNSIGNED_SHORT, 0);
       }
-      if (day) placeLabels(w, h, ctr[1], dist, tl, zoom);
       if (moving || drag || (!still() && now < liveUntil)) raf = requestAnimationFrame(frame);
     }
-    function placeLabels(w, h, cy, dist, tl, zoom) {
-      function put(el, a, r, y) {
-        var x = Math.sin(a) * r, z = -Math.cos(a) * r, s = Math.sin(ang), o = Math.cos(ang), X = x * o + z * s, Z = -x * s + z * o;
-        s = Math.sin(tl); o = Math.cos(tl);
-        var Y = (y - cy) * o - Z * s, W = dist - ((y - cy) * s + Z * o);
-        el.style.transform = "translate(" + (w / 2 + X * zoom / W * h / 2).toFixed(1) + "px," + (h / 2 - Y * zoom / W * h / 2).toFixed(1) + "px) translate(-50%,-50%)";
-      }
-      model.items.forEach(function (it) {
-        var th = 0.32 / it.lanes;
-        put(it.el, (it.h + it.len / 2 + (it.lane - (it.lanes - 1) / 2) * 0.95) * TAU / 12, 0.98 - (it.lane + 0.5) * th, 0.03 + heights[it.key]);
-      });
-      put(model.clock, 0, 0, -0.03);
-      model.clock.textContent = new Date().toTimeString().slice(0, 5);
-    }
-
     // מצייר עכשיו, וממשיך רק כל עוד משהו זז (או ms נוספות), כדי לא לבזבז סוללה
     function kick(ms) {
       liveUntil = Math.max(liveUntil, performance.now() + (ms || 0));
@@ -2086,7 +2171,6 @@ function startApp() {
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; });
     cv.addEventListener("webglcontextrestored", function () { lost = false; if (init()) { if (mode === "body") needBody(); kick(0); } });
     window.addEventListener("resize", function () { kick(0); });
-    setInterval(function () { if (mode === "day") kick(0); }, 20000); // השעה והמחוג
 
     if (!init()) return null;
     setTimeout(needBody, 1200); // מוכן מראש, כדי שהכרטיס הראשון ייפתח מהר
@@ -2094,12 +2178,12 @@ function startApp() {
       kick: kick, turnTo: turnTo,
       angle: function () { return to === null ? ang : to; },
       mount: function (stage, kind, m, a, from) {
-        if (mode !== kind) { tilt = 0; heights = {}; }
+        if (mode !== kind) tilt = 0;
         mode = kind; model = m; ang = from === undefined ? a : from; to = a;
         stage.insertBefore(cv, stage.firstChild);
         cv.setAttribute("aria-label", m.label);
-        if (kind === "body") needBody();
-        kick(kind === "body" ? 6000 : 0);
+        needBody();
+        kick(6000);
       },
       // לפני נעילה: מוחק את הציור ואת מה שהוא יודע על הלקוח
       drop: function () { model = null; mode = ""; cv.remove(); var x = gl && gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
@@ -2265,41 +2349,8 @@ function startApp() {
     return wrap;
   }
 
-  // ----- חוגת היום -----
-  var dialSel = ""; // הפגישה שנבחרה בחוגה
-  function buildDial(items, onPick) {
-    var stage = mk("div", undefined, "dial-stage"), now = new Date();
-    var model = { items: [], sel: dialSel, pick: settings.theme === "כתום" ? [0.05, 0.58, 0.55] : [0.96, 0.42, 0.20], label: "חוגת היום: " + (items.length === 1 ? "פגישה אחת" : items.length + " פגישות") };
-    items.forEach(function (it, i) {
-      var p = it.time.split(":"), h = +p[0] + p[1] / 60, st = it.v ? it.v.status : "scheduled", next = items.slice(i + 1).filter(function (x) { return x.time > it.time; })[0];
-      var len = 0.84;
-      if (next) { var q = next.time.split(":"); len = Math.max(0.3, Math.min(len, +q[0] + q[1] / 60 - h)); }
-      var el = mk("button", it.time, "dial-label");
-      el.type = "button";
-      el.setAttribute("aria-label", it.time + " " + displayName(it.c.fullName));
-      el.onclick = function () { onPick(it.key); };
-      model.items.push({ key: it.key, h: h, len: len, lane: 0, lanes: 1, off: st === "cancelled" || st === "missed", past: st === "arrived" || dtOf(it.date, it.time) <= now, el: el });
-      stage.appendChild(el);
-    });
-    // בחוגה של 12 שעות, 08:00 ו-20:00 נופלות על אותו מקום: מחלקים ביניהן את הרוחב
-    model.items.forEach(function (a, i) {
-      var clash = model.items.slice(0, i).filter(function (b) { var d = Math.abs(a.h % 12 - b.h % 12); return Math.min(d, 12 - d) < 0.7 && (Math.abs(a.h - b.h) > 6 || a.h === b.h); });
-      while (clash.some(function (b) { return b.lane === a.lane; })) a.lane++;
-      if (clash.length) [a].concat(clash).forEach(function (b) { b.lanes = Math.max(b.lanes, a.lane + 1); });
-    });
-    model.clock = mk("span", "", "dial-clock");
-    stage.appendChild(model.clock);
-    stage.pick = function (key) {
-      model.sel = key;
-      model.items.forEach(function (it) { it.el.className = "dial-label" + (it.key === key ? " sel" : it.off || it.past ? " past" : "") + (it.lanes > 1 ? " shared" : ""); it.el.setAttribute("aria-pressed", String(it.key === key)); });
-      scene.kick(0);
-    };
-    stage.mountScene = function () { scene.mount(stage, "day", model, stage.angle || 0); };
-    return stage;
-  }
-
-  // ----- חלונות ראשיים: היום, לקוחות והגדרות. כרטיס הלקוח נפתח מעליהם, לצד התפריט -----
-  var VIEWS = { today: "viewToday", clients: "viewClients", settings: "settingsPanel" };
+  // ----- חלונות ראשיים: היום, יומן, לקוחות והגדרות. כרטיס הלקוח נפתח מעליהם, לצד התפריט -----
+  var VIEWS = { today: "viewToday", diary: "viewDiary", clients: "viewClients", settings: "settingsPanel" };
   var currentView = "today";
   var lastClientId = ""; // הלקוח האחרון שנפתח, לכפתור "כרטיס לקוח" בתפריט
 
@@ -2314,6 +2365,7 @@ function startApp() {
     if (currentClient) closeClientScreen();
     if (name !== currentView) window.scrollTo(0, 0);
     currentView = name;
+    if (name === "diary") renderDiary();
     Object.keys(VIEWS).forEach(function (k) { document.getElementById(VIEWS[k]).classList.toggle("hidden", k !== name); });
     drawNav();
     if (scene) scene.kick(0);
@@ -2614,6 +2666,11 @@ function startApp() {
       // כפתורים
       var acts = document.createElement("div");
       acts.className = "stat-actions";
+      var bookBtn = document.createElement("button");
+      bookBtn.type = "button";
+      bookBtn.textContent = "קבע פגישה";
+      bookBtn.onclick = function () { bookVisit(c); };
+      acts.appendChild(bookBtn);
       var cardBtn = document.createElement("button");
       cardBtn.type = "button";
       cardBtn.className = "secondary";
@@ -2902,6 +2959,8 @@ function startApp() {
   var LOADS_KEY = "clientTracker.customLoads";
   var baseLoads = ["בלי עומס", "החזקה 5 שניות", "החזקה 10 שניות", "לשמור על הגב ישר", "משקולת קלה", "גומייה", "עיניים עצומות", "לאט"];
   var customLoads = loadJSON(LOADS_KEY, []);
+  var CAL_KEY = "clientTracker.calBlocks", CAL_PREFS_KEY = "clientTracker.calPrefs";
+  var calBlocks = loadJSON(CAL_KEY, []), calPrefs = loadJSON(CAL_PREFS_KEY, {}); // זמן חסום והגדרות היומן
   function allLoads() { return baseLoads.concat(customLoads); }
   function allSensations() { return baseSensations.concat(customSensations); }
 
@@ -3991,7 +4050,7 @@ function startApp() {
   };
 
   // מוסיף לרשימות שבמכשיר את מה שחסר מהקובץ (בייבוא ובסנכרון)
-  function mergeLists(data) {
+  function mergeLists(data, restore) {
     var addedTriggers = false;
     (Array.isArray(data.customTriggers) ? data.customTriggers : []).forEach(function (t) {
       if (typeof t === "string" && t && allTriggers().indexOf(t) < 0) { customTriggers.push(t); addedTriggers = true; }
@@ -4018,6 +4077,10 @@ function startApp() {
     (Array.isArray(data.customSensations) ? data.customSensations : []).forEach(function (t) {
       if (typeof t === "string" && t && allSensations().indexOf(t) < 0) { customSensations.push(t); saveJSON(SENS_KEY, customSensations); refreshSensationBlocks(); }
     });
+    var blocks = (Array.isArray(data.calBlocks) ? data.calBlocks : []).filter(function (t, i, all) { return typeof t === "string" && parseBlock(t) && calBlocks.indexOf(t) < 0 && all.indexOf(t) === i; });
+    // רק בשחזור למכשיר ריק. אחרת ייבוא של לקוח אחד היה מחזיר זמן חסום שכבר בוטל
+    if (restore && blocks.length) { calBlocks.push.apply(calBlocks, blocks); saveJSON(CAL_KEY, calBlocks); }
+    if (restore && isObj(data.calPrefs)) { Object.assign(calPrefs, copyOf(data.calPrefs)); saveJSON(CAL_PREFS_KEY, calPrefs); renderCalSettings(); }
     if (addedLists) { saveJSON(TREAT_KEY, customTreatments); saveJSON(CAPTIONS_KEY, customCaptions); renderExerciseAdmin(); }
   }
 
@@ -4133,7 +4196,7 @@ function startApp() {
     });
     saveJSON(CLIENTS_KEY, clients);
 
-    mergeLists(data);
+    mergeLists(data, wasEmpty);
     render();
     var skipped = incoming.length - chosen.length;
     setStatus("יובאו " + chosen.length + " לקוחות" + (skipped ? ", דולגו " + skipped : "") +
@@ -4147,7 +4210,7 @@ function startApp() {
   var DIRTY_KEY = "clientTracker.backupDirty", LAST_KEY = "clientTracker.lastBackup";
 
   function backupData() {
-    return { clients: clients, customTriggers: customTriggers, exercises: exerciseList, customTreatments: customTreatments, customCaptions: customCaptions, customSensations: customSensations, customLoads: customLoads, exerciseCats: exerciseCats, changes: track, conflicts: conflicts, exportedAt: new Date().toISOString() };
+    return { clients: clients, customTriggers: customTriggers, exercises: exerciseList, customTreatments: customTreatments, customCaptions: customCaptions, customSensations: customSensations, customLoads: customLoads, calBlocks: calBlocks, exerciseCats: exerciseCats, calPrefs: calPrefs, changes: track, conflicts: conflicts, exportedAt: new Date().toISOString() };
   }
 
   // במאגר הפנימי של הדפדפן (IndexedDB) נשמרת רק הבחירה של התיקייה, בלי שום מפתח
@@ -4720,18 +4783,18 @@ function startApp() {
     LIST_KEYS.forEach(function (k) { trackLists[k] = vaultData[k]; });
   }
   function startTracking() {
-    LIST_KEYS = [TRIGGERS_KEY, SENS_KEY, LOADS_KEY, TREAT_KEY, CAPTIONS_KEY, EX_KEY, EX_CATS_KEY];
+    LIST_KEYS = [TRIGGERS_KEY, SENS_KEY, LOADS_KEY, TREAT_KEY, CAPTIONS_KEY, EX_KEY, EX_CATS_KEY, CAL_KEY, CAL_PREFS_KEY];
     track = loadJSON(TRACK_KEY, null) || { version: 1, since: Date.now(), t: {}, del: {} };
     trackBaseline();
   }
 
   // ----- תצוגה: השינויים האחרונים, בלי הערכים עצמם -----
   var CLIENT_LABELS = { fullName: "שם", card: "כרטיסייה", lastCardPrice: "כרטיסייה", schedule: "ימים קבועים", consent: "הסכמה", archived: "ארכיון", archivedAt: "ארכיון", defaultPrice: "מחיר לביקור" };
-  var VISIT_LABELS = { date: "תאריך", time: "שעה", status: "סטטוס", sessionType: "סוג ביקור", payType: "תשלום", price: "תשלום", paid: "תשלום", charged: "תשלום", counted: "תשלום", cardId: "תשלום",
+  var VISIT_LABELS = { date: "תאריך", time: "שעה", dur: "משך", status: "סטטוס", sessionType: "סוג ביקור", payType: "תשלום", price: "תשלום", paid: "תשלום", charged: "תשלום", counted: "תשלום", cardId: "תשלום",
     "log/notes": "הערות", "log/next": "להזכיר בפעם הבאה", "log/values": "מצב", "log/treatments": "מה נעשה", "log/given": "תרגילים", "log/where": "תרגילים", "log/dose": "תרגילים", "log/done": "תרגילים", "log/checked": "תרגילים",
     "log/sleep": "שינה וסטרס", "log/photos": "תמונות" };
   var ITEM_LABELS = { text: "ניסוח", start: "נקודת התחלה", goal: "יעד", current: "מצב נוכחי" };
-  var LIST_LABELS = { customTriggers: "מצבי כאב", customSensations: "תחושות", customLoads: "עומסים", customTreatments: "טיפולים", customCaptions: "כותרות תמונה", exercises: "תרגילים", exerciseCats: "קטגוריות של תרגילים" };
+  var LIST_LABELS = { customTriggers: "מצבי כאב", customSensations: "תחושות", customLoads: "עומסים", customTreatments: "טיפולים", customCaptions: "כותרות תמונה", exercises: "תרגילים", exerciseCats: "קטגוריות של תרגילים", calBlocks: "זמן חסום ביומן", calPrefs: "הגדרות היומן" };
 
   function fieldLabel(kind, p) {
     if (p === "") return "נוסף";
@@ -4785,7 +4848,7 @@ function startApp() {
   // משווים שלוש גרסאות: של המכשיר (l), של Drive (r), והאחרונה ששתיהן מכירות (base).
   // שדה שהשתנה רק בצד אחד נלקח מהצד הזה. רק כשהשתנה בשני הצדדים צריך להכריע לפי הזמן, לשמור את שניהם או לשאול.
   // הפונקציות כאן לא משנות את הנתונים של האפליקציה: הן מחזירות תוצאה ורשימת שאלות
-  var LIST_FIELDS = ["customTriggers", "customSensations", "customLoads", "customTreatments", "customCaptions", "exercises"];
+  var LIST_FIELDS = ["customTriggers", "customSensations", "customLoads", "customTreatments", "customCaptions", "exercises", "calBlocks"];
   var UNIT_SKIP = { client: ["id", "visits", "complaints", "goals", "imported"], visit: ["id", "log/savedAt"], item: ["id"] };
   // שדות שאין משמעות לערבב ביניהם מוכרעים יחד
   var UNIT_WHOLE = { client: { card: 1, schedule: 1, consent: 1 }, visit: {}, item: {} };
@@ -4844,7 +4907,7 @@ function startApp() {
   function contentText(d) {
     var ent = {};
     d.clients.forEach(function (c) { Object.assign(ent, entitiesOf(c)); });
-    return stableText({ e: ent, l: LIST_FIELDS.map(function (n) { return (d[n] || []).slice().sort(); }), cats: d.exerciseCats || {},
+    return stableText({ e: ent, l: LIST_FIELDS.map(function (n) { return (d[n] || []).slice().sort(); }), cats: d.exerciseCats || {}, cal: d.calPrefs || {},
       c: (d.conflicts || []).map(function (r) { return r.id + "@" + r.touched; }).sort() });
   }
 
@@ -5047,18 +5110,20 @@ function startApp() {
         .concat(b.filter(function (x) { return a.indexOf(x) < 0 && stays(x, "r"); }));
       listTimes(n);
     });
-    var ca = L.exerciseCats || {}, cb = isObj(R.exerciseCats) ? R.exerciseCats : ca, cz = (B && B.exerciseCats) || {};
-    out.exerciseCats = {};
-    Object.keys(Object.assign({}, ca, cb)).forEach(function (k) {
-      var x = own(ca, k), y = own(cb, k), v = x;
-      if (x !== y) {
-        if (B && x === own(cz, k)) v = y;
-        else if (B && y === own(cz, k)) v = x;
-        else if (x === undefined || (y !== undefined && sideTime("r", "exerciseCats", k) > sideTime("l", "exerciseCats", k))) v = y;
-      }
-      if (v !== undefined) out.exerciseCats[k] = v;
+    ["exerciseCats", "calPrefs"].forEach(function (n) {
+      var ca = L[n] || {}, cb = isObj(R[n]) ? R[n] : ca, cz = (B && B[n]) || {};
+      out[n] = {};
+      Object.keys(Object.assign({}, ca, cb)).forEach(function (k) {
+        var x = own(ca, k), y = own(cb, k), v = x;
+        if (x !== y) {
+          if (B && x === own(cz, k)) v = y;
+          else if (B && y === own(cz, k)) v = x;
+          else if (x === undefined || (y !== undefined && sideTime("r", n, k) > sideTime("l", n, k))) v = y;
+        }
+        if (v !== undefined) out[n][k] = v;
+      });
+      listTimes(n);
     });
-    listTimes("exerciseCats");
 
     // מחיקות: זוכרים את אלה של שני הצדדים, חוץ ממה שקיים בתוצאה וממה ששייך ללקוח שנמחק כולו
     var here = {};
@@ -5144,13 +5209,14 @@ function startApp() {
       return into(o, c);
     });
     clients.splice.apply(clients, [0, clients.length].concat(next));
-    var lists = [customTriggers, customSensations, customLoads, customTreatments, customCaptions, exerciseList];
+    var lists = [customTriggers, customSensations, customLoads, customTreatments, customCaptions, exerciseList, calBlocks];
     LIST_FIELDS.forEach(function (n, i) { if (Array.isArray(d[n])) lists[i].splice.apply(lists[i], [0, lists[i].length].concat(d[n])); });
     if (isObj(d.exerciseCats)) into(exerciseCats, copyOf(d.exerciseCats));
+    if (isObj(d.calPrefs)) into(calPrefs, copyOf(d.calPrefs));
   }
   function saveAllData() {
     [[CLIENTS_KEY, clients], [TRIGGERS_KEY, customTriggers], [SENS_KEY, customSensations], [LOADS_KEY, customLoads], [TREAT_KEY, customTreatments],
-      [CAPTIONS_KEY, customCaptions], [EX_KEY, exerciseList], [EX_CATS_KEY, exerciseCats]].forEach(function (p) { saveJSON(p[0], p[1]); });
+      [CAPTIONS_KEY, customCaptions], [EX_KEY, exerciseList], [EX_CATS_KEY, exerciseCats], [CAL_KEY, calBlocks], [CAL_PREFS_KEY, calPrefs]].forEach(function (p) { saveJSON(p[0], p[1]); });
   }
   function redrawAll() {
     for (var j = 1; j <= COMPLAINT_MAX; j++) renderTriggers(j);
@@ -5158,6 +5224,7 @@ function startApp() {
     refreshSensationBlocks();
     renderLoadAdmin();
     renderExerciseAdmin();
+    renderCalSettings();
     render();
     armDueTimer();
   }
@@ -5931,7 +5998,7 @@ function startApp() {
     var yes = await confirmTyped("מחיקת כל הנתונים",
       "הפעולה מוחקת מהדפדפן את כל הלקוחות, הטיוטות ורשימת המצבים שהוספת, ואי אפשר לבטל אותה. אם לא ייצאת גיבוי, הנתונים יאבדו לצמיתות.", "מחק");
     if (!yes) return;
-    [CLIENTS_KEY, DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, TRIGGERS_KEY, EX_KEY, TREAT_KEY, CAPTIONS_KEY, SENS_KEY, EX_CATS_KEY, LOADS_KEY, EX_BASE_KEY]
+    [CLIENTS_KEY, DRAFT_KEY, EDIT_DRAFT_KEY, LOG_DRAFT_KEY, TRACK_KEY, BASE_KEY, CONFLICT_KEY, SAFE_KEY, DEVICE_KEY, TRIGGERS_KEY, EX_KEY, TREAT_KEY, CAPTIONS_KEY, SENS_KEY, EX_CATS_KEY, LOADS_KEY, EX_BASE_KEY, CAL_KEY, CAL_PREFS_KEY]
       .forEach(function (k) { vaultPut(k, null); });
     await vaultIdle();
     if (Object.keys(vaultFailed).length) return; // המחיקה נכשלה, וכבר הוצגה הודעה
@@ -6552,6 +6619,7 @@ function startApp() {
         modalBox.appendChild(lab);
         var inp = document.createElement("input");
         inp.type = f.type || "text";
+        if (f.off) inp.autocomplete = "off";
         if (f.value !== undefined) inp.value = f.value;
         if (f.min !== undefined) inp.min = f.min;
         modalBox.appendChild(inp);
@@ -6900,6 +6968,7 @@ function startApp() {
     var pay = s.payType || "בודד";
     var v = { id: uid(), date: it.date, time: it.time, sessionType: s.sessionType || defaultSession(c), payType: pay,
       status: "scheduled", counted: false, source: "schedule" };
+    if (s.dur) v.dur = s.dur;
     if (pay === "בודד" && c.defaultPrice) v.price = c.defaultPrice;
     c.visits.push(v);
     it.v = v;
@@ -6970,16 +7039,11 @@ function startApp() {
       await offerWhatsApp(c, "latemove", { v: cur });
       return;
     }
-    var r = await askForm({
-      title: "הזזת פגישה",
-      text: displayName(c.fullName) + ": הפגישה הנוכחית ב-" + fmtDate(it.date) + " " + it.time + ". לאיזה מועד להעביר?",
-      fields: [{ id: "date", label: "תאריך חדש", type: "date", value: it.date }, { id: "time", label: "שעה חדשה", type: "time", value: it.time }],
-      buttons: [{ label: "העבר", need: ["date", "time"] }, { label: "ביטול", cls: "secondary" }]
-    });
-    if (r.index !== 0) return;
-    if (r.values.date === it.date && r.values.time === it.time) return;
-    if (dtOf(r.values.date, r.values.time) <= new Date()) {
-      await askForm({ title: "מועד שעבר", text: "המועד החדש כבר עבר. בחר מועד עתידי.", buttons: [{ label: "הבנתי" }] });
+    var r = await pickTime({ title: "הזזת פגישה", text: displayName(c.fullName) + ": הפגישה הנוכחית ב-" + fmtDate(it.date) + " " + it.time + ". לאיזה מועד להעביר?",
+      c: c, date: it.date, time: it.time, len: visitLen(it), skip: sameItem(it), ok: "העבר" });
+    if (!r) return;
+    if (r.date === it.date && r.time === it.time) {
+      if (r.len !== visitLen(it)) { materializeVisit(it).dur = r.len; saveClients(); afterVisitChange(c); }
       return;
     }
     var from = { date: it.date, time: it.time };
@@ -6990,16 +7054,17 @@ function startApp() {
       orig.status = "cancelled";
       orig.counted = false;
       delete orig.cardId;
-      orig.movedTo = { date: r.values.date, time: r.values.time };
-      nv = { id: uid(), date: r.values.date, time: r.values.time, sessionType: orig.sessionType, payType: orig.payType,
+      orig.movedTo = { date: r.date, time: r.time };
+      nv = { id: uid(), date: r.date, time: r.time, dur: r.len, sessionType: orig.sessionType, payType: orig.payType,
         status: "scheduled", counted: false, source: "manual", movedFrom: from };
       if (orig.price) nv.price = orig.price;
       c.visits.push(nv);
     } else {
       nv = it.v;
       nv.movedFrom = from;
-      nv.date = r.values.date;
-      nv.time = r.values.time;
+      nv.date = r.date;
+      nv.time = r.time;
+      nv.dur = r.len;
       delete nv.reminderSent;
       delete nv.confirmed;
     }
@@ -7132,14 +7197,10 @@ function startApp() {
     var now = new Date();
     var hasFuture = (c.visits || []).some(function (x) { return x.status === "scheduled" && dtOf(x.date, x.time) > now; });
     if (hasFuture) return;
-    var r = await askForm({
-      title: "לקבוע את הביקור הבא?",
-      text: displayName(c.fullName) + ": אפשר לקבוע עכשיו " + v.sessionType + " נוסף.",
-      fields: [{ id: "date", label: "תאריך", type: "date" }, { id: "time", label: "שעה", type: "time", value: v.time || "" }],
-      buttons: [{ label: "קבע", need: ["date", "time"] }, { label: "לא עכשיו", cls: "secondary" }]
-    });
-    if (r.index !== 0) return;
-    var nextV = { id: uid(), date: r.values.date, time: r.values.time, sessionType: v.sessionType,
+    var r = await pickTime({ title: "לקבוע את הביקור הבא?", text: displayName(c.fullName) + ": אפשר לקבוע עכשיו " + v.sessionType + " נוסף.",
+      c: c, date: addDays(v.date, 7), time: v.time, len: visitLen({ c: c, v: v }), no: "לא עכשיו" });
+    if (!r) return;
+    var nextV = { id: uid(), date: r.date, time: r.time, dur: r.len, sessionType: v.sessionType,
       payType: v.payType, status: "scheduled", counted: false, source: "manual" };
     if (v.payType === "בודד" && (v.price || c.defaultPrice)) nextV.price = v.price || c.defaultPrice;
     c.visits.push(nextV);
@@ -7205,6 +7266,7 @@ function startApp() {
     if (!v) {
       v = { id: uid(), date: item.date, time: item.time, sessionType: session, payType: pay,
         status: "scheduled", counted: false, source: "schedule" };
+      if (s.dur) v.dur = s.dur;
       if (pay === "בודד" && c.defaultPrice) v.price = c.defaultPrice;
       c.visits.push(v);
     }
@@ -7226,6 +7288,553 @@ function startApp() {
       refreshPane(c);
     }
     renderToday();
+  }
+
+  // ================= יומן: משך לכל פגישה, זמן חסום וזיהוי חפיפות =================
+  // calBlocks: זמן חסום. כל פריט הוא טקסט של [תאריך, שעה, דקות, תיאור, מזהה], כדי שיסתנכרן כמו שאר הרשימות
+  // calPrefs: משך רגיל, הפסקה ושעות היומן. גם הן מסתנכרנות, כדי ששני המכשירים יזהו אותן חפיפות
+  var CAL_DEFAULTS = { len: 60, gap: 15, from: 8, to: 20 };
+  var LENGTHS = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240];
+  var MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+  function calPref(k) { var n = Number(calPrefs[k]); return own(calPrefs, k) !== undefined && n >= 0 ? n : CAL_DEFAULTS[k]; }
+  function toMin(time) { var p = String(time).split(":"); return Number(p[0]) * 60 + Number(p[1] || 0); }
+  function fromMin(m) { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+  function addDays(date, n) { var d = dtOf(date, "00:00"); return isoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); }
+  function visitLen(it) { var n = Number(it.v ? it.v.dur : (it.c.schedule || {}).dur); return n > 0 ? n : calPref("len"); }
+  function lenOptions(cur) { return LENGTHS.concat(LENGTHS.indexOf(cur) < 0 ? [cur] : []).sort(function (a, b) { return a - b; }).map(function (n) { return [String(n), n + " דקות"]; }); }
+  // "מחר 10:00", או "יום שני 4/1 10:00"
+  function whenText(date, time) {
+    var l = dayLabel(date), d = dtOf(date, "00:00");
+    return (/^יום /.test(l) ? l + " " + d.getDate() + "/" + (d.getMonth() + 1) : l) + (time ? " " + time : "");
+  }
+
+  function parseBlock(raw) {
+    try {
+      var b = JSON.parse(raw);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(b[0]) || !(b[2] > 0)) return null;
+      return { raw: raw, date: b[0], start: toMin(b[1]), end: toMin(b[1]) + b[2], text: String(b[3] || ""), group: b[4], allDay: b[2] >= 1440 };
+    } catch (err) { return null; }
+  }
+  // כל מה שמתחיל ביום אחד: ביקורים (חוץ ממבוטלים), מועדים מהלוח הקבוע וזמן חסום. הזמנים בדקות מתחילת היום
+  function startingOn(date) {
+    var out = [], day = dtOf(date, "00:00").getDay();
+    clients.forEach(function (c) {
+      if (c.archived) return;
+      (c.visits || []).forEach(function (v) {
+        if (v.date === date && v.time && v.status !== "cancelled") out.push({ it: { c: c, v: v, date: date, time: v.time } });
+      });
+      var s = c.schedule;
+      if (s && s.active) s.slots.forEach(function (slot) {
+        if (slot.day !== day || dtOf(date, slot.time).getTime() <= s.createdAt) return;
+        var exists = (c.visits || []).some(function (v) { return v.date === date && v.time === slot.time && v.source === "schedule"; });
+        if (!exists) out.push({ it: { c: c, v: null, date: date, time: slot.time } });
+      });
+    });
+    out.forEach(function (x) { x.start = toMin(x.it.time); x.end = x.start + visitLen(x.it); });
+    calBlocks.forEach(function (raw) { var b = parseBlock(raw); if (b && b.date === date) out.push({ block: b, start: b.start, end: b.end }); });
+    return out;
+  }
+  // גם מה שהתחיל אתמול ונמשך אחרי חצות, ומה שמתחיל מחר
+  function entriesOn(date) {
+    var out = [];
+    [-1, 0, 1].forEach(function (k) {
+      startingOn(addDays(date, k)).forEach(function (x) { x.start += k * 1440; x.end += k * 1440; out.push(x); });
+    });
+    return out.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+  }
+  // skip: אילו פגישות לא לספור (למשל זו שמזיזים עכשיו)
+  function busyOn(date, skip) {
+    return entriesOn(date).filter(function (x) { return !x.it || (!(x.it.v && x.it.v.status === "missed") && !(skip && skip(x.it))); });
+  }
+  function sameItem(a) {
+    return function (b) { return b.c === a.c && (a.v ? b.v === a.v : !b.v && b.date === a.date && b.time === a.time); };
+  }
+  // hard: באמת חופף. near: לא חופף, אבל לא נשארת הפסקה בין שתי פגישות
+  function clashIn(busy, start, len) {
+    var gap = calPref("gap"), end = start + len, out = { hard: [], near: [] };
+    busy.forEach(function (x) {
+      if (x.start < end && x.end > start) out.hard.push(x);
+      else if (x.it && x.start < end + gap && x.end + gap > start) out.near.push(x);
+    });
+    return out;
+  }
+  function isFree(busy, start, len) { var k = clashIn(busy, start, len); return !k.hard.length && !k.near.length; }
+  function entryText(x) {
+    return (x.it ? displayName(x.it.c.fullName) : "זמן חסום" + (x.block.text && !settings.privacy ? " (" + x.block.text + ")" : "")) +
+      (x.block && x.block.allDay ? ", כל היום" : " " + fromMin(x.start) + "–" + fromMin(x.end));
+  }
+  // הזמן הפנוי הקרוב ביותר לשעה שביקשת באותו יום, ואם אין, הראשון בימים שאחריו
+  function freeSlot(date, start, len, skip) {
+    var now = new Date(), from = calPref("from") * 60, to = calPref("to") * 60;
+    for (var k = 0; k <= 30; k++) {
+      var d = addDays(date, k), busy = busyOn(d, skip), best = null;
+      for (var m = from; m + len <= to; m += 15) {
+        if (dtOf(d, fromMin(m)) <= now || !isFree(busy, m, len)) continue;
+        if (best === null || (k === 0 && Math.abs(m - start) < Math.abs(best - start))) best = m;
+      }
+      if (best !== null) return { date: d, time: fromMin(best) };
+    }
+    return null;
+  }
+
+  // עוצר לפני קביעה על זמן תפוס. מחזיר את המועד שאושר, או null אם חוזרים לבחור
+  async function slotGuard(date, time, len, skip, noMove) {
+    var k = clashIn(busyOn(date, skip), toMin(time), len);
+    if (!k.hard.length && !k.near.length) return { date: date, time: time };
+    var free = noMove ? null : freeSlot(date, toMin(time), len, skip);
+    var r = await askForm({
+      title: k.hard.length ? "הזמן הזה תפוס" : "אין מספיק הפסקה",
+      text: whenText(date, time) + "–" + fromMin(toMin(time) + len) + ". " +
+        (k.hard.length ? "באותו זמן: " + k.hard.map(entryText).join("; ") + "." : "פחות מ-" + calPref("gap") + " דקות בין הפגישה הזאת לבין: " + k.near.map(entryText).join("; ") + "."),
+      buttons: (free ? [{ label: "עבור ל" + whenText(free.date, free.time) }] : []).concat([{ label: noMove ? "שמור בכל זאת" : "קבע בכל זאת", cls: "secondary" }, { label: "חזור", cls: "secondary" }])
+    });
+    var i = free ? r.index : r.index + 1;
+    return i === 0 ? free : i === 1 ? { date: date, time: time } : null;
+  }
+
+  // ----- חלון בחירת יום ושעה: לוח חודש, שעון, ומה כבר תפוס -----
+  // o: { title, text, c או who (לבחור לקוח), date, time, len, session, skip, ok, no }. מחזיר { c, date, time, len, session } או null
+  async function pickTime(o) {
+    var st = { c: o.c || null, date: o.date || isoDate(new Date()), time: o.time || "", len: o.len || calPref("len"), session: o.session || "" };
+    if (!st.time || dtOf(st.date, st.time) <= new Date()) {
+      var today = isoDate(new Date()), f = freeSlot(st.date < today ? today : st.date, st.time ? toMin(st.time) : 0, st.len, o.skip);
+      st.date = f ? f.date : addDays(today, 1);
+      st.time = f ? f.time : "10:00";
+    }
+    for (;;) {
+      if (!(await pickOnce(o, st))) return null;
+      var g = await slotGuard(st.date, st.time, st.len, o.skip);
+      if (g) { st.date = g.date; st.time = g.time; return st; }
+    }
+  }
+
+  function clockSvg(st, busy) {
+    var h = +st.time.split(":")[0], m = +st.time.split(":")[1], C = 160, a, i;
+    function at(angle, r) { return [(C + r * Math.sin(angle)).toFixed(1), (C - r * Math.cos(angle)).toFixed(1)]; }
+    function line(angle, r0, r1, extra) { var p = at(angle, r0), q = at(angle, r1); return '<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" ' + extra + "/>"; }
+    var s = '<svg viewBox="0 0 320 320" role="group" aria-label="בחירת שעה"><circle cx="160" cy="160" r="157" fill="var(--dial-in)" opacity=".55"/><circle cx="160" cy="160" r="100" fill="var(--dial)"/>';
+    for (i = 0; i < 48; i++) s += line(i * Math.PI / 24, i % 4 ? 151 : 148, 155, 'stroke="var(--dial-mute)" stroke-width="' + (i % 4 ? 1 : 2.5) + '"');
+    a = ((h % 12) + m / 60) * Math.PI / 6;
+    s += line(a, 48, h >= 8 && h < 20 ? 154 : 98, 'stroke="var(--glow)" stroke-width="3" stroke-linecap="round"');
+    function hour(n, R, r, size) {
+      var p = at((n % 12) * Math.PI / 6, R), taken = busy.some(function (x) { return x.start < n * 60 + 60 && x.end > n * 60; });
+      var c = '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '"/>';
+      return '<g class="clock-h' + (n === h ? " on" : "") + '" role="button" tabindex="0" data-k="h' + n + '" data-h="' + n + '" aria-pressed="' + (n === h) + '" aria-label="' + n + ":00" + (taken ? ", תפוס" : "") + '"><circle class="hit' + c +
+        (taken ? '<circle class="taken' + c : "") + '<text x="' + p[0] + '" y="' + p[1] + '" font-size="' + size + '">' + n + "</text></g>";
+    }
+    for (i = 8; i < 20; i++) s += hour(i, 123, 21, 20);
+    [6, 7, 20, 21, 22, 23].forEach(function (n) { s += hour(n, 78, 18, 15); });
+    return s + '<circle cx="160" cy="160" r="49" fill="var(--dial)"/><text class="clock-now" x="160" y="160" font-size="33">' + st.time + "</text></svg>";
+  }
+
+  function pickOnce(o, st) {
+    return new Promise(function (resolve) {
+      var root = mk("div", undefined, "picker"), mon = st.date.slice(0, 7), pal = (themes[settings.theme] || themes["ירוק"]).dark;
+      root.style.setProperty("--glow", pal[0]);
+      root.style.setProperty("--glow-on", pal[3]);
+      root.style.setProperty("--taken", settings.theme === "כתום" ? "#8ec5ff" : "#ff9a5c");
+      modalBox.innerHTML = "";
+      modalBox.onkeydown = null;
+      root.appendChild(mk("h3", o.title));
+      if (o.text) root.appendChild(mk("p", o.text));
+      var top = mk("div", undefined, "picker-top"), cal = mk("div", undefined, "picker-cal"), clock = mk("div", undefined, "clock"), foot = mk("div", undefined, "picker-foot");
+      if (o.who) {
+        var who = mkSel([["", "בחר לקוח"]].concat(clients.filter(function (c) { return !c.archived; }).map(function (c) { return [c.id, displayName(c.fullName)]; })
+          .sort(function (a, b) { return a[1].localeCompare(b[1], "he"); })), st.c ? st.c.id : "");
+        who.onchange = function () { st.c = byId(clients, who.value) || null; if (st.c && ses) { st.session = defaultSession(st.c); ses.value = st.session; } drawFoot(); };
+        top.appendChild(labeled("עם מי?", who));
+      }
+      var ses = null;
+      if (o.session) {
+        ses = mkSel([["טיפול", "טיפול"], ["אימון", "אימון"]], st.session);
+        ses.onchange = function () { st.session = ses.value; };
+        top.appendChild(labeled("סוג", ses));
+      }
+      var len = mkSel(lenOptions(st.len), String(st.len));
+      len.onchange = function () { st.len = Number(len.value); drawFoot(); };
+      top.appendChild(labeled("משך", len));
+      var typed = document.createElement("input");
+      typed.type = "time";
+      typed.oninput = function () { if (typed.value) { st.time = typed.value; drawClock(); drawFoot(); } };
+      var typedBox = labeled("או הקלד שעה", typed), dial = mk("div"), mins = mk("div", undefined, "clock-mins"), key = mk("div", undefined, "clock-key");
+      clock.appendChild(dial); clock.appendChild(mins); clock.appendChild(key); clock.appendChild(typedBox);
+      key.innerHTML = '<span><i class="k-taken"></i>תפוס</span><span><i class="k-mine"></i>הבחירה שלך</span>';
+      var body = mk("div", undefined, "picker-body");
+      body.appendChild(cal); body.appendChild(clock);
+      root.appendChild(top); root.appendChild(body); root.appendChild(foot);
+
+      // ציור מחדש לא מוציא את המקלדת מהכפתור שנלחץ
+      function keepFocus(box, draw) {
+        var k = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k");
+        draw();
+        var el = k && box.querySelector('[data-k="' + k + '"]');
+        if (el) el.focus({ preventScroll: true });
+      }
+      function setDay(d) { st.date = d; mon = d.slice(0, 7); drawCal(); drawClock(); drawFoot(); }
+      function drawCal() {
+        keepFocus(cal, function () {
+          cal.innerHTML = "";
+          var first = dtOf(mon + "-01", "00:00"), today = isoDate(new Date()), head = mk("div", undefined, "month-head");
+          function step(text, label, n) {
+            var b = mk("button", text, "secondary");
+            b.type = "button"; b.setAttribute("aria-label", label); b.setAttribute("data-k", label);
+            b.onclick = function () { mon = isoDate(new Date(first.getFullYear(), first.getMonth() + n, 1)).slice(0, 7); drawCal(); };
+            if (n < 0 && mon <= today.slice(0, 7)) b.disabled = true;
+            return b;
+          }
+          head.appendChild(step("→", "חודש קודם", -1));
+          head.appendChild(mk("b", MONTHS[first.getMonth()] + " " + first.getFullYear()));
+          head.appendChild(step("←", "חודש הבא", 1));
+          cal.appendChild(head);
+          var grid = mk("div", undefined, "month");
+          ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"].forEach(function (n) { grid.appendChild(mk("span", n)); });
+          var d1 = mon + "-01"; // שבועות שכבר עברו לא מוצגים
+          while (d1.slice(0, 7) === today.slice(0, 7) && addDays(d1, 7 - dtOf(d1, "00:00").getDay()) <= today) d1 = addDays(d1, 7 - dtOf(d1, "00:00").getDay());
+          for (var i = 0; i < dtOf(d1, "00:00").getDay(); i++) grid.appendChild(mk("span", ""));
+          for (var d = d1; d.slice(0, 7) === mon || dtOf(d, "00:00").getDay(); d = addDays(d, 1)) (function (d) {
+            var list = startingOn(d), full = list.some(function (x) { return x.block && x.block.allDay; });
+            var n = list.filter(function (x) { return x.it; }).length;
+            var b = mk("button", String(+d.slice(8)), (d === st.date ? "on" : "") + (d === today ? " today" : "") + (full ? " full" : "") + (d.slice(0, 7) === mon ? "" : " out"));
+            b.type = "button";
+            b.disabled = d < today;
+            b.setAttribute("data-k", d);
+            b.setAttribute("aria-pressed", String(d === st.date));
+            b.setAttribute("aria-label", whenText(d) + (n ? ", " + (n === 1 ? "פגישה אחת" : n + " פגישות") : "") + (full ? ", חסום" : ""));
+            if (n) b.appendChild(mk("i", n > 1 ? String(n) : ""));
+            b.onclick = function () { setDay(d); };
+            grid.appendChild(b);
+          })(d);
+          cal.appendChild(grid);
+          var day = entriesOn(st.date).filter(function (x) { return x.end > 0 && x.start < 1440 && !(x.it && x.it.v && x.it.v.status === "missed") && !(o.skip && x.it && o.skip(x.it)); });
+          var agenda = mk("div", undefined, "agenda");
+          agenda.appendChild(mk("b", whenText(st.date) + (day.length ? "" : ": היום פנוי")));
+          day.forEach(function (x) { agenda.appendChild(mk("div", entryText(x))); });
+          cal.appendChild(agenda);
+        });
+      }
+      function drawClock() {
+        keepFocus(clock, function () {
+          dial.innerHTML = clockSvg(st, busyOn(st.date, o.skip));
+          dial.querySelectorAll("[data-h]").forEach(function (g) {
+            g.onclick = function () { st.time = pad(+g.dataset.h) + ":" + st.time.slice(3); drawClock(); drawFoot(); };
+            g.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick(); } };
+          });
+          mins.innerHTML = "";
+          ["00", "15", "30", "45"].forEach(function (m) {
+            var b = mk("button", ":" + m, st.time.slice(3) === m ? "on" : "");
+            b.type = "button"; b.dir = "ltr"; b.setAttribute("data-k", "m" + m); b.setAttribute("aria-pressed", String(st.time.slice(3) === m));
+            b.onclick = function () { st.time = st.time.slice(0, 3) + m; drawClock(); drawFoot(); };
+            mins.appendChild(b);
+          });
+          if (document.activeElement !== typed) typed.value = st.time;
+        });
+      }
+      function drawFoot() {
+        foot.innerHTML = "";
+        var start = toMin(st.time), past = dtOf(st.date, st.time) <= new Date(), k = clashIn(busyOn(st.date, o.skip), start, st.len);
+        foot.appendChild(mk("div", (st.c && o.who ? displayName(st.c.fullName) + " · " : "") + whenText(st.date, st.time) + "–" + fromMin(start + st.len), "picker-sum"));
+        var note = mk("div", "", "picker-note"), bad = past || k.hard.length || k.near.length;
+        note.setAttribute("role", "status");
+        note.classList.toggle("bad", !!bad);
+        note.textContent = past ? "השעה הזאת כבר עברה." : k.hard.length ? "תפוס: " + k.hard.map(entryText).join("; ") :
+          k.near.length ? "פחות מ-" + calPref("gap") + " דקות הפסקה ליד " + k.near.map(entryText).join("; ") : "פנוי ✓";
+        foot.appendChild(note);
+        var acts = mk("div", undefined, "modal-actions"), free = bad ? freeSlot(st.date, start, st.len, o.skip) : null;
+        function btn(text, cls, fn) { var b = mk("button", text, cls); b.type = "button"; b.onclick = fn; acts.appendChild(b); return b; }
+        btn(o.ok || "קבע", bad ? "secondary" : "", function () { closeModal(); resolve(true); }).disabled = past || (o.who && !st.c);
+        if (free) btn("עבור ל" + whenText(free.date, free.time), "", function () { st.time = free.time; setDay(free.date); });
+        btn(o.no || "ביטול", "secondary", function () { closeModal(); resolve(false); });
+        foot.appendChild(acts);
+        if (o.who && !st.c) note.textContent += " · בחר לקוח כדי לקבוע.";
+      }
+      drawCal(); drawClock(); drawFoot();
+      modalBox.appendChild(root);
+      openModal();
+      modalBox.scrollTop = 0;
+    });
+  }
+
+  // קביעת פגישה חדשה: מהיומן, מ"היום" או מכרטיס לקוח
+  async function bookVisit(c, date, time) {
+    if (c && !(await requireConsent(c))) return;
+    if (!c && !clients.some(function (x) { return !x.archived; })) {
+      var r = await askForm({ title: "אין עדיין לקוחות", text: "כדי לקבוע פגישה צריך קודם להוסיף לקוח.", buttons: [{ label: "+ לקוח חדש" }, { label: "ביטול", cls: "secondary" }] });
+      if (r.index === 0) openForm();
+      return;
+    }
+    var p = await pickTime({ title: "קביעת פגישה", text: c ? displayName(c.fullName) : "", c: c, who: !c, date: date, time: time, session: c ? defaultSession(c) : "טיפול" });
+    if (!p || !(await requireConsent(p.c))) return;
+    c = p.c;
+    var v = { id: uid(), date: p.date, time: p.time, dur: p.len, sessionType: p.session, payType: c.card ? "כרטיסייה" : "בודד", status: "scheduled", counted: false, source: "manual" };
+    if (v.payType === "בודד" && c.defaultPrice) v.price = c.defaultPrice;
+    c.visits.push(v);
+    saveClients();
+    diary.day = v.date;
+    diary.fresh = v.id;
+    afterVisitChange(c);
+    diary.fresh = "";
+    await offerWhatsApp(c, "booked", { v: v });
+  }
+
+  // ----- חסימת זמן: עניין אישי, הפסקה או חופש -----
+  async function addBlock(date) {
+    var val = { text: "", date: date, until: "", from: "", to: "" }, msg = "";
+    for (;;) {
+      var r = await askForm({
+        title: "חסימת זמן ביומן",
+        text: msg || "למשל רופא, סידורים או חופש. בלי שעות, כל היום ייחסם.",
+        fields: [{ id: "text", label: "תיאור (לא חובה)", value: val.text, off: true }, { id: "date", label: "תאריך", type: "date", value: val.date }, { id: "until", label: "עד תאריך (לחופש של כמה ימים)", type: "date", value: val.until },
+          { id: "from", label: "משעה", type: "time", value: val.from }, { id: "to", label: "עד שעה", type: "time", value: val.to }],
+        buttons: [{ label: "חסום", need: ["date"] }, { label: "ביטול", cls: "secondary" }]
+      });
+      if (r.index !== 0) return;
+      val = r.values;
+      var last = val.until || val.date, days = Math.round((dtOf(last, "12:00") - dtOf(val.date, "12:00")) / 86400000) + 1;
+      if (!!val.from !== !!val.to) { msg = "יש למלא גם משעה וגם עד שעה, או להשאיר את שתיהן ריקות."; continue; }
+      if (val.from && toMin(val.to) <= toMin(val.from)) { msg = "שעת הסיום צריכה להיות אחרי שעת ההתחלה."; continue; }
+      if (days < 1 || days > 90) { msg = days < 1 ? "תאריך הסיום מוקדם מתאריך ההתחלה." : "אפשר לחסום עד 90 ימים בפעם אחת."; continue; }
+      var start = val.from ? toMin(val.from) : 0, len = val.from ? toMin(val.to) - start : 1440, hit = [], group = uid();
+      for (var i = 0; i < days; i++) (function (d) {
+        clashIn(busyOn(d), start, len).hard.forEach(function (x) { if (x.it) hit.push(whenText(d) + ": " + entryText(x)); });
+      })(addDays(val.date, i));
+      if (hit.length) {
+        var q = await askForm({ title: "יש פגישות בזמן הזה", text: hit.slice(0, 5).join("; ") + (hit.length > 5 ? " ועוד " + (hit.length - 5) : "") + ". החסימה לא מבטלת אותן.",
+          buttons: [{ label: "חסום בכל זאת" }, { label: "חזור", cls: "secondary" }] });
+        if (q.index !== 0) { msg = ""; continue; }
+      }
+      for (i = 0; i < days; i++) calBlocks.push(JSON.stringify([addDays(val.date, i), fromMin(start), len, val.text.trim(), group]));
+      saveJSON(CAL_KEY, calBlocks);
+      diary.day = val.date;
+      renderToday();
+      return;
+    }
+  }
+  async function openBlock(b) {
+    var same = calBlocks.filter(function (raw) { var x = parseBlock(raw); return x && x.group === b.group; });
+    var r = await askForm({ title: b.text && !settings.privacy ? b.text : "זמן חסום", text: whenText(b.date) + (b.allDay ? ", כל היום" : " " + fromMin(b.start) + "–" + fromMin(b.end)) + ".",
+      buttons: [{ label: "בטל את החסימה" }].concat(same.length > 1 ? [{ label: "בטל את כל " + same.length + " הימים", cls: "secondary" }] : [], [{ label: "סגור", cls: "secondary" }]) });
+    if (r.index > (same.length > 1 ? 1 : 0)) return;
+    var gone = r.index === 1 ? same : [b.raw];
+    calBlocks.splice.apply(calBlocks, [0, calBlocks.length].concat(calBlocks.filter(function (raw) { return gone.indexOf(raw) < 0; })));
+    saveJSON(CAL_KEY, calBlocks);
+    renderToday();
+  }
+
+  // ----- לחיצה על פגישה ביומן -----
+  async function changeLength(it) {
+    var cur = visitLen(it);
+    var r = await askForm({ title: "משך הפגישה", text: displayName(it.c.fullName) + " · " + whenText(it.date, it.time), fields: [{ id: "n", label: "כמה דקות?", type: "number", value: String(cur), min: "5" }],
+      buttons: [{ label: "שמור", need: ["n"] }, { label: "ביטול", cls: "secondary" }] });
+    var n = Math.max(5, Math.min(720, parseInt(r.values.n, 10) || 0));
+    if (r.index !== 0 || n === cur) return;
+    if (n > cur && !(await slotGuard(it.date, it.time, n, sameItem(it), true))) return;
+    materializeVisit(it).dur = n;
+    saveClients();
+    afterVisitChange(it.c);
+  }
+  async function openAppointment(it) {
+    var c = it.c, status = it.v ? it.v.status : "scheduled", list = [["פתח כרטיס", function () { openClientCard(c); }]];
+    if (status === "scheduled") {
+      if (itemWhen(it) > new Date()) list.push(["הזז", function () { return moveItem(it); }], ["שנה משך", function () { return changeLength(it); }],
+        [it.v && it.v.confirmed ? "בטל אישור" : "אישר ✓", function () { return confirmItem(it); }], ["שלח תזכורת", function () { return sendReminder(it); }], ["בטל את הפגישה", function () { return cancelItem(it); }]);
+      else list.push(["הגיע", function () { return settlePending(it, 0); }], ["לא הגיע", function () { return settlePending(it, 1); }], ["בוטל", function () { return cancelItem(it); }], ["שנה משך", function () { return changeLength(it); }]);
+    }
+    var r = await askForm({
+      title: displayName(c.fullName),
+      text: whenText(it.date, it.time) + "–" + fromMin(toMin(it.time) + visitLen(it)) + " · " + (it.v ? it.v.sessionType : c.schedule.sessionType || defaultSession(c)) + " · " + (it.v ? STATUS_LABELS[status] || status : "מהלוח הקבוע") + (it.v && it.v.confirmed && status === "scheduled" ? " · אישר ✓" : ""),
+      buttons: list.map(function (x, i) { return { label: x[0], cls: i ? "secondary" : "" }; }).concat([{ label: "סגור", cls: "secondary" }])
+    });
+    if (list[r.index]) await list[r.index][1]();
+  }
+
+  // זוגות של פגישות חופפות בימים הקרובים. יכול לקרות גם כששני מכשירים קבעו לאותה שעה לפני הסנכרון
+  function futureClashes(days) {
+    var out = [], now = new Date(), today = isoDate(now);
+    for (var k = 0; k <= days; k++) {
+      var d = addDays(today, k), list = busyOn(d).filter(function (x) { return x.it && dtOf(d, "00:00").getTime() + x.end * 60000 > now; });
+      list.forEach(function (a, i) {
+        if (a.start < 0 || a.start >= 1440) return;
+        list.slice(i + 1).forEach(function (b) { if (b.start < a.end) out.push({ date: d, a: a, b: b }); });
+      });
+    }
+    return out;
+  }
+  function clashNotes(box, days) {
+    futureClashes(days).slice(0, 5).forEach(function (x) {
+      var line = mk("div", "שים לב, פגישות חופפות: " + whenText(x.date) + ", " + entryText(x.a) + " וגם " + entryText(x.b) + ". ", "today-note bad"), b = mk("button", "ליומן", "who");
+      b.type = "button";
+      b.onclick = function () { openDiary(x.date); };
+      line.appendChild(b);
+      box.appendChild(line);
+    });
+  }
+
+  // ----- מסך היומן -----
+  var diary = { day: "", fresh: "" };
+  function diaryMode() { return settings.diaryMode || (window.innerWidth >= 760 ? "week" : "day"); }
+  function openDiary(date) {
+    if (date) diary.day = date;
+    showView("diary");
+  }
+  // פגישות שחופפות מוצגות זו ליד זו
+  function layLanes(all) {
+    var list = all.filter(function (x) {
+      if (!x.block || !x.block.allDay) return true;
+      x.lane = 0; x.lanes = 1; x.clash = false;
+    });
+    var group = [], until = -Infinity;
+    function flush() { var n = group.reduce(function (m, x) { return Math.max(m, x.lane + 1); }, 1); group.forEach(function (x) { x.lanes = n; }); group = []; }
+    list.forEach(function (x) {
+      if (x.start >= until) flush();
+      x.lane = 0;
+      while (group.some(function (y) { return y.lane === x.lane && y.end > x.start; })) x.lane++;
+      x.clash = false;
+      group.forEach(function (y) { if (y.end > x.start && (x.it || y.it)) x.clash = y.clash = true; });
+      group.push(x);
+      until = Math.max(until, x.end);
+    });
+    flush();
+    all.forEach(function (b) {
+      if (list.indexOf(b) < 0) list.forEach(function (x) { if (x.it && x.start < b.end && x.end > b.start) x.clash = true; });
+    });
+  }
+
+  function renderDiary() {
+    var box = document.getElementById("diaryBox"), now = new Date(), today = isoDate(now), mode = diaryMode();
+    var focus = box.contains(document.activeElement) && document.activeElement.getAttribute("data-k");
+    if (!diary.day) diary.day = today;
+    var sunday = addDays(diary.day, -dtOf(diary.day, "00:00").getDay()), week = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return addDays(sunday, n); });
+    var days = mode === "week" ? week : [diary.day], cols = {};
+    var from = calPref("from"), to = Math.max(calPref("to"), from + 1);
+    days.forEach(function (d) {
+      cols[d] = entriesOn(d).filter(function (x) { return x.end > 0 && x.start < 1440; });
+      cols[d].forEach(function (x) {
+        if (x.block && x.block.allDay) return;
+        from = Math.min(from, Math.floor(Math.max(0, x.start) / 60));
+        to = Math.max(to, Math.ceil(Math.min(1440, x.end) / 60));
+      });
+    });
+    var hourPx = mode === "week" ? 48 : 64;
+    function px(min) { return (Math.max(from * 60, Math.min(to * 60, min)) - from * 60) * hourPx / 60; }
+    function btn(text, cls, key, fn) { var b = mk("button", text, cls); b.type = "button"; b.setAttribute("data-k", key); b.onclick = fn; return b; }
+    box.innerHTML = "";
+
+    var head = mk("div", undefined, "diary-head"), d0 = dtOf(mode === "week" ? sunday : diary.day, "00:00"), d6 = dtOf(week[6], "00:00");
+    head.appendChild(mk("h2", mode === "day" ? "יום " + DAYS[d0.getDay()] + ", " + d0.getDate() + " ב" + MONTHS[d0.getMonth()] :
+      d0.getDate() + (d0.getMonth() === d6.getMonth() ? "" : " ב" + MONTHS[d0.getMonth()]) + "–" + d6.getDate() + " ב" + MONTHS[d6.getMonth()] + " " + d6.getFullYear()));
+    var move = mk("div", undefined, "diary-move"), step = mode === "week" ? 7 : 1;
+    [["→", mode === "week" ? "שבוע קודם" : "יום קודם", -step], ["היום", "חזרה להיום", 0], ["←", mode === "week" ? "שבוע הבא" : "יום הבא", step]].forEach(function (x) {
+      var b = btn(x[0], "secondary", x[1], function () { diary.day = x[2] ? addDays(diary.day, x[2]) : isoDate(new Date()); renderDiary(); });
+      b.setAttribute("aria-label", x[1]);
+      move.appendChild(b);
+    });
+    head.appendChild(move);
+    var seg = mk("div", undefined, "tabs");
+    [["day", "יום"], ["week", "שבוע"]].forEach(function (x) {
+      var b = btn(x[1], "tab" + (mode === x[0] ? " active" : ""), "mode" + x[0], function () { settings.diaryMode = x[0]; saveSettings(); renderDiary(); });
+      b.setAttribute("aria-pressed", String(mode === x[0]));
+      seg.appendChild(b);
+    });
+    head.appendChild(seg);
+    box.appendChild(head);
+    var acts = mk("div", undefined, "diary-acts");
+    acts.appendChild(btn("＋ קבע פגישה", "", "book", function () { bookVisit(null, diary.day); }));
+    acts.appendChild(btn("חסום זמן", "secondary", "block", function () { addBlock(diary.day < today ? today : diary.day); }));
+    box.appendChild(acts);
+    clashNotes(box, 60);
+
+    var strip = mk("div", undefined, "diary-days" + (mode === "week" ? " wk" : ""));
+    week.forEach(function (d) {
+      var n = startingOn(d).filter(function (x) { return x.it; }).length;
+      var b = btn("", (d === today ? "today" : "") + (mode === "day" && d === diary.day ? " on" : ""), "day" + d, function () { diary.day = d; settings.diaryMode = "day"; saveSettings(); renderDiary(); });
+      b.setAttribute("aria-label", whenText(d) + ", " + (n === 0 ? "אין פגישות" : n === 1 ? "פגישה אחת" : n + " פגישות"));
+      if (mode === "day") b.setAttribute("aria-pressed", String(d === diary.day));
+      b.appendChild(mk("span", ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"][dtOf(d, "00:00").getDay()]));
+      b.appendChild(mk("b", String(+d.slice(8))));
+      var dots = mk("i");
+      for (var i = 0; i < Math.min(n, 4); i++) dots.appendChild(mk("u"));
+      b.appendChild(dots);
+      strip.appendChild(b);
+    });
+    box.appendChild(strip);
+
+    var grid = mk("div", undefined, "diary-grid " + mode), hours = mk("div", undefined, "diary-hours");
+    grid.style.setProperty("--n", days.length);
+    grid.style.setProperty("--hour", hourPx + "px");
+    for (var h = from; h < to; h++) hours.appendChild(mk("div", pad(h) + ":00"));
+    grid.appendChild(hours);
+    var next = null;
+    startingOn(today).forEach(function (x) { if (x.it && (!x.it.v || x.it.v.status === "scheduled") && itemWhen(x.it) > now && (!next || x.start < next.start)) next = x; });
+    days.forEach(function (d) {
+      var col = mk("div", undefined, "diary-col" + (d === today ? " today" : "")), list = cols[d], busy = busyOn(d), len = calPref("len");
+      col.style.height = (to - from) * hourPx + "px";
+      // בכל שעה: הזמן הראשון שנכנסת בו פגישה רגילה, כולל ההפסקה
+      if (d >= today) for (var h = from; h < to; h++) {
+        for (var m = h * 60; m < h * 60 + 60; m += 15) if (dtOf(d, fromMin(m)) > now && m + len <= to * 60 && isFree(busy, m, len)) break;
+        if (m >= h * 60 + 60) continue;
+        var end = busy.reduce(function (e, x) { return x.start > m ? Math.min(e, x.start) : e; }, h * 60 + 60);
+        (function (t) {
+          var f = btn(mode === "day" ? "＋ " + t + " פנוי" : "＋", "cal-free", "free" + d + t, function () { bookVisit(null, d, t); });
+          f.setAttribute("aria-label", "פנוי " + whenText(d, t) + ", לחיצה קובעת פגישה");
+          f.style.top = px(m) + "px";
+          f.style.height = px(end) - px(m) - 2 + "px";
+          col.appendChild(f);
+        })(fromMin(m));
+      }
+      layLanes(list);
+      list.forEach(function (x) {
+        var it = x.it, st = it ? (it.v ? it.v.status : "scheduled") : "", b;
+        var over = it && dtOf(d, "00:00").getTime() + x.end * 60000 <= now.getTime();
+        b = btn("", "cal-item" + (!it ? " block" + (x.block.allDay ? " all" : "") : st === "missed" ? " missed" : over || st === "arrived" ? " past" : next && next.it.c === it.c && next.it.time === it.time && d === today ? " next" : "") +
+          (x.clash ? " clash" : "") + (x.lanes > 1 ? " tight" : "") + (it && it.v && it.v.id === diary.fresh ? " fresh" : "") + (x.end - x.start < 40 ? " short" : ""),
+          it ? "it" + it.c.id + it.date + it.time : "bl" + x.block.raw.length + x.block.group + d, function () { if (it) openAppointment(it); else openBlock(x.block); });
+        b.setAttribute("aria-label", entryText(x) + (x.clash ? ", חופף" : ""));
+        b.style.top = px(x.start) + "px";
+        b.style.height = Math.max(20, px(x.end) - px(x.start) - 2) + "px";
+        b.style.insetInlineStart = "calc(" + x.lane * 100 / x.lanes + "% + 2px)";
+        b.style.width = "calc(" + 100 / x.lanes + "% - 4px)";
+        if (it) {
+          b.appendChild(mk("b", fromMin(x.start) + (mode === "day" ? "–" + fromMin(x.end) : "")));
+          b.appendChild(mk("span", displayName(it.c.fullName), "cal-name"));
+          if (mode === "week") b.appendChild(mk("span", initials(it.c.fullName), "cal-ini"));
+          else b.appendChild(mk("span", (it.v ? it.v.sessionType : it.c.schedule.sessionType || defaultSession(it.c)) + (st === "arrived" ? " · הגיע ✓" : st === "missed" ? " · לא הגיע" : it.v && it.v.confirmed ? " · אישר ✓" : "") + (x.clash ? " · חופף!" : ""), "cal-kind"));
+        } else b.appendChild(mk("span", x.block.text && !settings.privacy ? x.block.text : "חסום", "cal-name"));
+        col.appendChild(b);
+      });
+      var nowMin = now.getHours() * 60 + now.getMinutes();
+      if (d === today && nowMin >= from * 60 && nowMin <= to * 60) {
+        var line = mk("div", undefined, "cal-now");
+        line.style.top = px(nowMin) + "px";
+        if (mode === "day") line.appendChild(mk("span", fromMin(nowMin)));
+        col.appendChild(line);
+      }
+      grid.appendChild(col);
+    });
+    box.appendChild(grid);
+    box.appendChild(mk("p", (mode === "day" ? "לחיצה על שעה פנויה" : "לחיצה על מקום ריק") + " קובעת פגישה. לחיצה על פגישה פותחת את האפשרויות שלה. אפור מפוספס הוא זמן חסום, ומסגרת אדומה היא חפיפה.", "empty diary-help"));
+    var back = focus && Array.prototype.filter.call(box.querySelectorAll("[data-k]"), function (e) { return e.getAttribute("data-k") === focus; })[0];
+    if (back) back.focus({ preventScroll: true });
+  }
+
+  function renderCalSettings() {
+    var box = document.getElementById("calSettings");
+    box.innerHTML = "";
+    function row(label, k, opts) {
+      var s = mkSel(opts, String(calPref(k)));
+      s.onchange = function () {
+        calPrefs[k] = Number(s.value);
+        if (calPref("to") <= calPref("from")) calPrefs[k === "from" ? "to" : "from"] = k === "from" ? calPref("from") + 1 : calPref("to") - 1;
+        saveJSON(CAL_PREFS_KEY, calPrefs);
+        renderCalSettings();
+        renderToday();
+      };
+      box.appendChild(labeled(label, s));
+    }
+    function hoursList(a, b) { var out = []; for (var h = a; h <= b; h++) out.push([String(h), pad(h) + ":00"]); return out; }
+    row("משך רגיל של פגישה", "len", lenOptions(calPref("len")));
+    row("הפסקה בין פגישות", "gap", [0, 5, 10, 15, 20, 30, 45, 60].map(function (n) { return [String(n), n ? n + " דקות" : "בלי הפסקה"]; }));
+    row("היומן מתחיל ב", "from", hoursList(0, 23));
+    row("היומן נגמר ב", "to", hoursList(1, 24));
   }
 
   // ----- מסך "היום": ביקורים של היום, חובות וכרטיסיות שנגמרות -----
@@ -7269,37 +7878,23 @@ function startApp() {
       var it = c.archived ? null : nextVisitItem(c);
       if (it && (!best || itemWhen(it) < itemWhen(best))) best = it;
     });
-    var items = todayItems(), old = box.querySelector(".dial-stage"), info = mk("div", undefined, "next-info");
-    var bestKey = best ? best.c.id + "|" + best.date + "|" + best.time : "";
     box.innerHTML = "";
-    box.classList.toggle("hidden", !best && !scene);
-    box.classList.toggle("has-dial", !!scene);
-    // בלי בחירה שלך מוצגת הפגישה הבאה, ואם אין עוד היום, האחרונה של היום
-    function shown() {
-      return items.filter(function (it) { return it.key === dialSel; })[0] || best || items[items.length - 1];
-    }
-    function drawInfo() {
-      var it = shown();
-      info.innerHTML = "";
-      if (!it) { info.appendChild(mk("div", "אין פגישות קרובות", "next-when")); info.appendChild(mk("div", "פגישות שתקבע יופיעו על החוגה.", "empty")); return; }
-      var c = it.c, isNext = c.id + "|" + it.date + "|" + it.time === bestKey;
-      info.appendChild(mk("div", (isNext ? "הפגישה הבאה · " : "") + dayLabel(it.date) + " " + it.time, "next-when"));
-      info.appendChild(mk("div", displayName(c.fullName), "next-name"));
-      info.appendChild(mk("div", it.v ? it.v.sessionType : ((c.schedule || {}).sessionType || defaultSession(c)), "empty"));
-      var open = mk("button", "פתח כרטיס");
-      open.type = "button";
-      open.onclick = function () { openClientCard(c); };
-      info.appendChild(open);
-    }
-    drawInfo();
+    box.classList.toggle("hidden", !clients.length);
+    var info = mk("div"), btns = mk("div", undefined, "next-btns");
+    if (best) {
+      info.appendChild(mk("div", "הפגישה הבאה · " + whenText(best.date, best.time) + "–" + fromMin(toMin(best.time) + visitLen(best)), "next-when"));
+      info.appendChild(mk("div", displayName(best.c.fullName), "next-name"));
+      info.appendChild(mk("div", best.v ? best.v.sessionType : (best.c.schedule.sessionType || defaultSession(best.c)), "empty"));
+    } else info.appendChild(mk("div", "אין פגישות קרובות", "next-when"));
+    [["קבע פגישה", "", function () { bookVisit(); }], ["ליומן", "secondary", function () { openDiary(isoDate(new Date())); }]]
+      .concat(best ? [["פתח כרטיס", "secondary", function () { openClientCard(best.c); }]] : []).forEach(function (x) {
+        var b = mk("button", x[0], x[1]);
+        b.type = "button";
+        b.onclick = x[2];
+        btns.appendChild(b);
+      });
     box.appendChild(info);
-    if (!scene || currentClient) return; // כשכרטיס לקוח פתוח הציור שייך אליו. בסגירה "היום" נבנה מחדש
-    function keyOf(it) { return it ? it.c.id + "|" + it.date + "|" + it.time : ""; }
-    var stage = buildDial(items, function (key) { dialSel = key; stage.pick(key); drawInfo(); });
-    if (old && old.contains(document.querySelector(".scene-canvas"))) stage.angle = scene.angle();
-    box.appendChild(stage);
-    stage.pick(keyOf(shown()));
-    stage.mountScene();
+    box.appendChild(btns);
   }
 
   function renderToday() {
@@ -7309,6 +7904,8 @@ function startApp() {
     var now = new Date();
     document.getElementById("todayDate").textContent = now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long" });
     renderNext();
+    if (currentView === "diary") renderDiary();
+    clashNotes(box, 14);
     var items = todayItems();
     if (items.length === 0) {
       var none = document.createElement("div");
@@ -8145,21 +8742,12 @@ function startApp() {
         }
         nextBox.appendChild(info);
         nextBox.appendChild(mk("strong", it ? "לקבוע ביקור נוסף" : "לקבוע ביקור הבא"));
-        var form = mk("div", undefined, "next-form");
-        var nd = document.createElement("input");
-        nd.type = "date";
-        nd.value = isoDate(new Date(dtOf(v.date, v.time).getTime() + 7 * 86400000));
-        var nt = document.createElement("input");
-        nt.type = "time";
-        nt.value = v.time || "";
-        var nmsg = mk("div", "", "modal-error");
-        var book = mk("button", "קבע ביקור");
+        var book = mk("button", "בחר יום ושעה");
         book.type = "button";
         book.onclick = async function () {
-          if (!nd.value || !nt.value) { nmsg.textContent = "יש למלא תאריך ושעה."; return; }
-          if (dtOf(nd.value, nt.value) <= new Date()) { nmsg.textContent = "המועד כבר עבר."; return; }
-          nmsg.textContent = "";
-          var nv = { id: uid(), date: nd.value, time: nt.value, sessionType: v.sessionType, payType: v.payType,
+          var r = await pickTime({ title: it ? "קביעת ביקור נוסף" : "קביעת הביקור הבא", text: displayName(c.fullName), c: c, date: addDays(v.date, 7), time: v.time, len: visitLen({ c: c, v: v }) });
+          if (!r) return;
+          var nv = { id: uid(), date: r.date, time: r.time, dur: r.len, sessionType: v.sessionType, payType: v.payType,
             status: "scheduled", counted: false, source: "manual" };
           if (v.payType === "בודד" && (v.price || c.defaultPrice)) nv.price = v.price || c.defaultPrice;
           c.visits.push(nv);
@@ -8170,11 +8758,8 @@ function startApp() {
           // הביקור נקבע מיד ונשמר. אפשר לשלוח עכשיו הודעה ללקוח
           await offerWhatsApp(c, "booked", { v: nv }, true);
         };
-        form.appendChild(labeled("תאריך", nd));
-        form.appendChild(labeled("שעה", nt));
-        nextBox.appendChild(form);
+        nextBox.appendChild(mk("div"));
         nextBox.appendChild(book);
-        nextBox.appendChild(nmsg);
         nextBox.appendChild(mk("div", "הביקור נקבע ונשמר מיד, גם אם תחזור בלי לשמור את התיעוד. אחרי הקביעה אפשר לשלוח ללקוח הודעה.", "empty"));
       }
       drawNext();
@@ -8941,7 +9526,9 @@ function startApp() {
       }
       var sSession = mkSel([["אימון", "אימון"], ["טיפול", "טיפול"]], (c.schedule && c.schedule.sessionType) || defaultSession(c));
       var sPay = choiceRow(PAY_OPTIONS, (c.schedule && c.schedule.payType) || (c.card ? "כרטיסייה" : "בודד"), function () {}, false, true);
+      var sLen = Number((c.schedule || {}).dur) || calPref("len"), sDur = mkSel(lenOptions(sLen), String(sLen));
       schedBody.appendChild(labeled("סוג הביקור", sSession));
+      schedBody.appendChild(labeled("משך", sDur));
       schedBody.appendChild(mk("label", "תשלום"));
       schedBody.appendChild(sPay);
       schedBody.appendChild(mk("div", "ביקור בודד נרשם במחיר ברירת המחדל של הלקוח (למעלה).", "empty"));
@@ -8958,7 +9545,23 @@ function startApp() {
           out.push({ day: Number(dv), time: tv });
         }
         if (out.length === 0) { schedMsg.textContent = "יש להגדיר לפחות מועד אחד."; return; }
-        c.schedule = { active: true, slots: out, sessionType: sSession.value, payType: sPay.getValue(), createdAt: Date.now() };
+        // בודק את שמונת השבועות הקרובים מול שאר הלקוחות והזמן החסום, וגם את המועדים בינם לבין עצמם
+        var hits = [], dur = Number(sDur.value), today = isoDate(new Date());
+        function mine(x) { return x.c === c && (!x.v || x.v.source === "schedule"); }
+        out.forEach(function (slot, n) {
+          if (out.slice(0, n).some(function (x) { return x.day === slot.day && Math.abs(toMin(x.time) - toMin(slot.time)) < dur; })) hits.push("שני מועדים שלו ביום " + DAYS[slot.day] + " חופפים");
+          for (var k = 0; k < 56; k++) {
+            var d = addDays(today, k);
+            if (dtOf(d, "00:00").getDay() !== slot.day || dtOf(d, slot.time) <= new Date()) continue;
+            clashIn(busyOn(d, mine), toMin(slot.time), dur).hard.forEach(function (x) { hits.push(whenText(d) + ": " + entryText(x)); });
+          }
+        });
+        if (hits.length) {
+          var q = await askForm({ title: "הלוח הקבוע חופף לזמן תפוס", text: hits.slice(0, 4).join("; ") + (hits.length > 4 ? " ועוד " + (hits.length - 4) + " בשמונת השבועות הקרובים" : "") + ".",
+            buttons: [{ label: "שמור בכל זאת", cls: "secondary" }, { label: "חזור", cls: "secondary" }] });
+          if (q.index !== 0) return;
+        }
+        c.schedule = { active: true, slots: out, sessionType: sSession.value, payType: sPay.getValue(), dur: dur, createdAt: Date.now() };
         saveClients();
         redraw();
       };
@@ -8993,8 +9596,25 @@ function startApp() {
         bSingle.classList.toggle("hidden", !single);
         if (single && bPrice.value === "" && c.defaultPrice) bPrice.value = c.defaultPrice;
       }
+      var bLen = mkSel(lenOptions(calPref("len")), String(calPref("len"))), agreed = "";
+      function bookKey() { return bDate.value + "|" + bTime.value + "|" + bLen.value; }
+      async function fromDiary() {
+        var r = await pickTime({ title: "בחירת יום ושעה", text: displayName(c.fullName), c: c, date: bDate.value, time: bTime.value, len: Number(bLen.value), ok: "בחר" });
+        if (!r) return false;
+        bDate.value = r.date; bTime.value = r.time;
+        if (!Array.prototype.some.call(bLen.options, function (o) { return o.value === String(r.len); })) addOption(bLen, String(r.len), r.len + " דקות");
+        bLen.value = String(r.len);
+        bookMsg.textContent = "";
+        agreed = bookKey(); // חפיפה כבר נבדקה ואושרה
+        return true;
+      }
+      var pickBtn = mk("button", "בחר ביומן", "secondary");
+      pickBtn.type = "button";
+      pickBtn.onclick = fromDiary;
+      bookBody.appendChild(pickBtn);
       bookBody.appendChild(labeled("תאריך", bDate));
       bookBody.appendChild(labeled("שעה", bTime));
+      bookBody.appendChild(labeled("משך", bLen));
       bookBody.appendChild(labeled("סוג הביקור", bSession));
       bookBody.appendChild(mk("label", "תשלום"));
       bookBody.appendChild(bPay);
@@ -9004,7 +9624,7 @@ function startApp() {
       function readBooking() {
         if (!bDate.value || !bTime.value) { bookMsg.textContent = "יש למלא תאריך ושעה."; return null; }
         bookMsg.textContent = "";
-        var nv = { id: uid(), date: bDate.value, time: bTime.value, sessionType: bSession.value,
+        var nv = { id: uid(), date: bDate.value, time: bTime.value, dur: Number(bLen.value), sessionType: bSession.value,
           payType: bPay.getValue(), counted: false, source: "manual" };
         if (nv.payType === "בודד") {
           if (bPrice.value !== "") nv.price = bPrice.value;
@@ -9016,9 +9636,15 @@ function startApp() {
       futureBtn.type = "button";
       futureBtn.onclick = async function () {
         if (!(await requireConsent(c))) return;
+        if (!bDate.value && !bTime.value && !(await fromDiary())) return;
         var v = readBooking();
         if (!v) return;
         if (dtOf(v.date, v.time) <= new Date()) { bookMsg.textContent = "המועד כבר עבר. אפשר לרשום אותו כביקור שהתקיים."; return; }
+        if (agreed !== bookKey()) {
+          var g = await slotGuard(v.date, v.time, v.dur);
+          if (!g) return;
+          v.date = g.date; v.time = g.time;
+        }
         v.status = "scheduled";
         c.visits.push(v);
         saveClients();
@@ -9068,6 +9694,10 @@ function startApp() {
         if (v.dateRepaired) summaryRow.appendChild(mk("span", "תאריך חסר, לתקן", "tag exists"));
         if (!v.time) summaryRow.appendChild(mk("span", "שעה חסרה, לתקן", "tag exists"));
         if (v.status === "scheduled" && consentMissing(c)) summaryRow.appendChild(mk("span", "חסר אישור הורים", "tag exists"));
+        if (v.status === "scheduled" && v.time && dtOf(v.date, v.time) > new Date()) {
+          var it = { c: c, v: v, date: v.date, time: v.time }, over = clashIn(busyOn(v.date, sameItem(it)), toMin(v.time), visitLen(it)).hard;
+          if (over.length) summaryRow.appendChild(mk("span", "חופף: " + entryText(over[0]), "tag exists"));
+        }
         var row = mk("div", undefined, "visit-row visit-edit");
         var timeMsg = mk("div", "", "modal-error");
         // תאריך, שעה, סוג ותשלום: אפשר לערוך בכל ביקור
@@ -9519,6 +10149,7 @@ function startApp() {
   restoreDraft();
   updateDraftBadge();
   renderWaSettings();
+  renderCalSettings();
   render();
   // שעון מעורר: מחשב את המועד הקרוב ביותר וקובע בדיקה בדיוק בשעה הזאת
   var dueTimer = null;
